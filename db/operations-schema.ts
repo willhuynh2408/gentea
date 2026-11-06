@@ -1,0 +1,11 @@
+import {sqliteTable,text,integer,uniqueIndex,check} from 'drizzle-orm/sqlite-core';
+import {sql} from 'drizzle-orm';
+import {organizations,users,lots,blendBatches} from './schema';
+const id=()=>text('id').primaryKey();
+const org=()=>text('organization_id').notNull().references(()=>organizations.id);
+const actor=()=>text('created_by').notNull().references(()=>users.id);
+const time=()=>text('created_at').notNull().default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`);
+export const lotLifecycleEvents=sqliteTable('lot_lifecycle_events',{id:id(),organization_id:org(),lot_id:text().notNull().references(()=>lots.id),action:text().notNull(),reason:text().notNull(),actor_id:text().notNull().references(()=>users.id),created_at:time()},t=>[check('valid_lifecycle_action',sql`${t.action} IN ('ARCHIVE','RESTORE')`)]);
+export const blendRevisions=sqliteTable('blend_revisions',{id:id(),organization_id:org(),batch_id:text().notNull().references(()=>blendBatches.id),revision:integer().notNull(),expected_revision:integer().notNull(),reason:text().notNull(),name:text().notNull(),inputs_json:text().notNull(),total_grams:integer().notNull(),created_by:actor(),created_at:time()},t=>[uniqueIndex('batch_revision_unique').on(t.batch_id,t.revision),check('revision_next',sql`${t.revision}=${t.expected_revision}+1`),check('revision_inputs_json',sql`json_valid(${t.inputs_json})`),check('revision_total_positive',sql`${t.total_grams}>0 AND typeof(${t.total_grams})='integer'`)]);
+export const productionStages=sqliteTable('production_stages',{id:id(),organization_id:org(),batch_id:text().notNull().references(()=>blendBatches.id),stage:text().notNull(),note:text().notNull(),created_by:actor(),created_at:time()},t=>[uniqueIndex('batch_stage_unique').on(t.batch_id,t.stage),check('valid_production_stage',sql`${t.stage} IN ('RECEIPT','BLENDING','DRYING','PACKING')`)]);
+export const finishedLots=sqliteTable('finished_lots',{id:id(),organization_id:org(),batch_id:text().notNull().references(()=>blendBatches.id),batch_revision:integer().notNull(),code:text().notNull(),name:text().notNull(),grams:integer().notNull(),notes:text().notNull(),created_by:actor(),created_at:time()},t=>[uniqueIndex('finished_code_org').on(t.organization_id,t.code),check('finished_positive',sql`${t.grams}>0 AND typeof(${t.grams})='integer'`)]);

@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+const base=process.env.TEST_BASE_URL??'http://127.0.0.1:5173';let cookie='',checks=0;
+async function call(path,method='GET',body,status=200){const r=await fetch(base+'/api'+path,{method,headers:{Origin:base,Cookie:cookie,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});const text=await r.text();assert.equal(r.status,status,`${method} ${path}: ${text}`);checks++;if(r.headers.has('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];return text?JSON.parse(text):{};}
+await call('/session','POST',{role:'ADMIN'});
+let m=await call('/management');assert.ok(Array.isArray(m.suppliers));
+const supplier=await call('/suppliers','POST',{name:'HTX QA Full',region:'Thái Nguyên',contact_information:'QA minh họa'},201);
+await call('/suppliers/'+supplier.id,'PATCH',{name:'HTX QA Full updated',region:'Sơn La',contact_information:'QA',active:true});
+const portal=await call(`/suppliers/${supplier.id}/portal`,'POST',{});assert.ok(portal.url.includes('/supplier-portal/'));
+const token=portal.url.split('/').pop();const portalGet=await fetch(base+'/api/portal/'+token);assert.equal(portalGet.status,200);
+const posted=await fetch(base+'/api/portal/'+token,{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({code:'PORTAL-QA',tea_type:'Trà xanh',origin:'Nguồn minh họa',received_at:'2026-11-05',weight:12,note:'Portal intake'})});assert.equal(posted.status,201);const intake=await posted.json();
+const accepted=await call(`/intakes/${intake.id}/accept`,'POST',{reason:'Đã đối chiếu nguồn cung'});assert.ok(accepted.id);
+await call(`/intakes/${intake.id}/accept`,'POST',{reason:'Duplicate acceptance'},409);
+const settings=m.settings;await call('/settings','PATCH',{...settings,name:'HTX cấu hình QA',moisture_max:6,required_document_types:['SOURCE','TEST_REPORT'],criteria:[{id:'pesticide',label:'Dư lượng theo nội bộ',kind:'boolean',required:true}]});
+let s=await call('/state');assert.equal(s.user.organization_name,'HTX cấu hình QA');assert.ok(s.lots.every(l=>l.release_status!=='RELEASED'));
+m=await call('/management');assert.equal(m.settings.moisture_max,6);assert.equal(m.settings.criteria[0].id,'pesticide');
+const l=s.lots.find(x=>x.code==='LOT-001');await call(`/lots/${encodeURIComponent(l.id)}/qc`,'POST',{moisture:5,sensory:true,contaminants:true,note:'Missing configured criterion'},400);
+const fail=await call(`/lots/${encodeURIComponent(l.id)}/qc`,'POST',{moisture:6.5,sensory:true,contaminants:true,note:'Above configured max',extra_results:{pesticide:true}},201);assert.equal(fail.result,'FAILED');
+const pass=await call(`/lots/${encodeURIComponent(l.id)}/qc`,'POST',{moisture:5,sensory:true,contaminants:true,note:'Configured criteria pass',extra_results:{pesticide:true}},201);assert.equal(pass.result,'PASSED');
+await call(`/lots/${encodeURIComponent(l.id)}/decision`,'POST',{decision:'RELEASED',reason:'Missing configured document'},409);
+const reports=await call('/reports?from=2026-01-01&to=2026-12-31');assert.ok(reports.summary);assert.ok(Array.isArray(reports.quality_trend));assert.equal(reports.summary.controlled_inputs_rate,100,'Historical approvals remain evidence after current policy revocation');
+m=await call('/management');assert.ok(m.notifications.length>0);await call(`/notifications/${encodeURIComponent(m.notifications[0].id)}/read`,'POST',{});m=await call('/management');assert.equal(m.notifications[0].read,true);
+await call('/notifications/read-all','POST',{});m=await call('/management');assert.ok(m.notifications.every(n=>n.read));
+await call(`/suppliers/${supplier.id}/portal`,'DELETE');const revoked=await fetch(base+'/api/portal/'+token);assert.equal(revoked.status,404);
+await call('/session','POST',{role:'OPERATOR'});await call('/settings','PATCH',{...settings,name:'Unauthorized'},403);await call('/reports');
+console.log(`PASS ${checks} management HTTP checks: suppliers/portal/intakes, policy revocation/custom QC, reports, notifications, permissions.`);

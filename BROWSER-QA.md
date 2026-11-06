@@ -1,0 +1,40 @@
+# Nghiệm thu trình duyệt GIỮ LÔ
+
+Trạng thái: **chưa thực thi trên browser thật**. Ngày kiểm tra môi trường gần nhất: 06/11/2026. Cả browser access host và native Computer Use pipe hiện không kết nối được. Không đánh dấu các ca dưới đây đạt bằng kết quả HTTP/SSR.
+
+Ứng dụng local: `http://127.0.0.1:8788` khi chạy `npm.cmd start -- --port 8788` sau build và migration. Có thể dùng dev server theo README. Tạo phiên riêng tại `/demo`, chọn Admin; dữ liệu của phiên mang nhãn minh họa. Không dùng tổ chức vận hành để chạy các bước thay đổi dữ liệu.
+
+## Ma trận thiết bị và bằng chứng
+
+Thực hiện các ca liên quan ở viewport desktop 1440×900, tablet 1024×768 và mobile 390×844. Kiểm tra thêm 320px và zoom 200% cho tràn nội dung, focus và khả năng đọc.
+
+Mỗi ca cần ghi browser/version, viewport, kết quả thực tế, lỗi console liên quan và ảnh bằng chứng khi cần. Chỉ chụp dữ liệu demo; không đưa raw token, mật khẩu hoặc hồ sơ thật vào ảnh công khai.
+
+| ID | Thao tác | Kết quả cần quan sát | Trạng thái |
+|---|---|---|---|
+| V01 | Mở Home, About, Solution, Demo, Login | Nội dung từng trang riêng; CTA đúng nơi; ba hình xem trước có nhãn minh họa; không có ảnh/tài nguyên hỏng | Chưa chạy |
+| V02 | Vào demo Admin rồi tải lại Dashboard | Nhãn minh họa, bốn KPI và danh sách lô hiện ra; hết trạng thái loading; làm mới không mất phiên | Chưa chạy |
+| V03 | Ở các viewport, mở/đóng menu mobile | Drawer không che nút đóng; nội dung nền không nhận focus; Escape đóng và focus trở về; trang cuộn bình thường sau đóng | Chưa chạy |
+| V04 | Tìm/lọc trà, nguồn, trạng thái, khoảng ngày; đổi trang; xóa lọc | Bảng và số lượng đổi đúng; không tràn toàn trang; chỉ vùng bảng cuộn ngang; mở dòng đi đúng hồ sơ | Chưa chạy |
+| V05 | Tạo lô `QA-BROWSER-<mốc thời gian>` với 10 kg và nguồn/vùng đầy đủ | Hiện lô mới, còn 10 kg, chưa duyệt; lỗi trường bắt buộc không làm mất các trường đã nhập | Chưa chạy |
+| V06 | Upload PDF/PNG/JPEG minh họa nhỏ, chọn loại SOURCE; tải lại và xem tệp | Tệp gắn đúng lô/loại; trạng thái chờ xác minh; tệp mở/tải được; upload mới yêu cầu xét duyệt lại | Chưa chạy |
+| V07 | Chuyển Operator, thử xác minh/QC/phê duyệt; chuyển QC thực hiện lại | Operator bị giới hạn rõ ràng; QC xác minh và ghi được kết quả; các dialog có label/focus/thông báo lỗi | Chưa chạy |
+| V08 | QC nhập 5% độ ẩm, cảm quan/tạp chất đạt và ghi chú | Server trả kết quả đạt; lịch sử có người/thời gian/phiên bản; Gate phản ánh điều kiện hiện hành | Chưa chạy |
+| V09 | Mở Gate của LOT-002 thiếu hồ sơ và lô mới đủ điều kiện; phê duyệt lô mới với lý do | Lô thiếu hồ sơ có lý do và không duyệt được; lô đủ điều kiện yêu cầu xác nhận rồi đổi trạng thái; có audit | Chưa chạy |
+| V10 | Admin/Operator tạo mẻ từ lô mới 2 kg và LOT-001 3 kg | Chỉ lô hợp lệ chọn được; tổng 5 kg và tỷ lệ 40/60%; xác nhận xong lô mới còn 8 kg; mẻ truy xuất được | Chưa chạy |
+| V11 | Thử nhập 0, âm hoặc vượt tồn trong mẻ mới | Hiển thị lỗi rõ ràng; không có mẻ dở dang hoặc số tồn sai; dữ liệu người dùng đã nhập còn để sửa | Chưa chạy |
+| V12 | Điều chỉnh mẻ V10 giảm phần lô mới từ 2 xuống 1 kg, có lý do; mở công thức gốc | Có phiên bản mới 4 kg; hoàn 1 kg tồn; công thức gốc 5 kg còn nguyên; lịch sử nêu lý do và thời gian | Chưa chạy |
+| V13 | Ghi lần lượt Tiếp nhận, Phối trộn, Sấy, Đóng gói; tạo thành phẩm 3 kg | Không bỏ qua bước; bắt đầu sản xuất khóa điều chỉnh; thành phẩm không vượt 4 kg; còn lại trong mẻ 1 kg | Chưa chạy |
+| V14 | Tra mã lô, mã mẻ, mã thành phẩm; chọn node; mở chi tiết sản xuất của mẻ V10 | Quan hệ xuôi/ngược đúng; panel đúng đối tượng; deep link chọn đúng mẻ; số đo thời gian có nhãn cục bộ | Chưa chạy |
+| V15 | Cấp QR cho thành phẩm V13; mở URL trong cửa sổ riêng chưa đăng nhập; thu hồi và tải lại | QR tải được; dữ liệu công khai tối thiểu, không có hồ sơ QC/tài khoản; thu hồi làm liên kết không xem được | Chưa chạy |
+| V16 | Lưu trữ rồi khôi phục lô mới, có lý do | Lô ẩn khỏi vận hành mặc định, có bộ lọc xem lưu trữ; lịch sử/quan hệ còn; khôi phục không tự duyệt lại | Chưa chạy |
+| V17 | Admin đổi max độ ẩm sang 6, thêm boolean bắt buộc và số tùy chọn, thêm loại TEST_REPORT | Lưu cấu hình được; QC nhập được tiêu chí mới; bỏ số tùy chọn không lỗi; Gate không bỏ qua hồ sơ mới; duyệt cũ hết hiệu lực | Chưa chạy |
+| V18 | Tạo nhà cung cấp và portal; mở portal riêng, gửi đề nghị; tiếp nhận hoặc từ chối trong app | Portal chỉ thấy nguồn cung của mình; app có yêu cầu chờ; xử lý xong đúng trạng thái; chấp nhận tạo lô chưa duyệt | Chưa chạy |
+| V19 | Mở Notifications, đánh dấu đọc; Reports chọn kỳ, CSV và print preview | Badge/đã đọc đổi; các biểu đồ/bảng rỗng không lỗi; CSV tiếng Việt; bản in không bị sidebar che/cắt cột | Chưa chạy |
+| V20 | Lưu nháp khi offline, đóng/mở lại trang lúc offline, online rồi đồng bộ | Bản nháp mang nhãn cục bộ và giữ dữ liệu; cold editor mở được; đúng tài khoản mới đồng bộ; trùng mã giữ lỗi để sửa; QC/Gate/blend không được gửi offline | Chưa chạy |
+| V21 | Tổ chức test riêng: tạo nhân sự QC+Operator, đăng nhập; Admin khóa tài khoản | Nhân sự làm đúng cả hai vai trò; khóa kết thúc quyền truy cập; không dùng demo để nâng quyền tài khoản thật | Chưa chạy |
+| V22 | Tab/Shift+Tab toàn luồng, Escape dialog, zoom và reduced motion | Focus nhìn rõ/không kẹt; nút thao tác chạm được; trạng thái có chữ/icon; label và lỗi đọc được; không tràn toàn trang | Chưa chạy |
+
+## Điều kiện đóng E2
+
+Ghi kết quả thật cho các ca trên, sửa mọi lỗi chặn luồng chính hoặc phân quyền, chạy lại ca lỗi và test liên quan, rồi cập nhật `SPEC-CHECKLIST.md` và `TEST-REPORT.md`. Chỉ đổi E2 thành hoàn tất sau khi có bằng chứng trình duyệt; các bước xuất bản và ERP thật có điều kiện riêng.

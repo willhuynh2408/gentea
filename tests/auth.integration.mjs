@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+const base=process.env.TEST_BASE_URL??'http://127.0.0.1:5173';
+let cookie='',checks=0;
+async function call(path,body,expected=200,method='POST'){
+ const r=await fetch(base+'/api'+path,{method,headers:{Origin:base,'Content-Type':'application/json',Cookie:cookie},body:body===undefined?undefined:JSON.stringify(body)});
+ const text=await r.text();const b=JSON.parse(text);assert.equal(r.status,expected,`${path}: ${text}`);checks++;
+ if(r.headers.has('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];return b;
+}
+const suffix=crypto.randomUUID().slice(0,8),email=`admin-${suffix}@example.test`,password='GiuLo-qa-2026!';
+await call('/auth/register',{name:'QA Admin',organization:'QA Organization',email,password:'short'},400);
+await call('/auth/register',{name:'QA Admin',organization:'QA Organization',email,password},201);
+let s=await call('/state',undefined,200,'GET');assert.equal(s.user.is_demo,0);assert.equal(s.lots.length,0);assert.equal(s.user.role,'ADMIN');
+await call('/session',{role:'QC'},403);
+await call('/users',{name:'QA QC',email:`qc-${suffix}@example.test`,role:'QC',password},201);
+await call('/users',{name:'QA Operator',email:`op-${suffix}@example.test`,role:'OPERATOR',password},201);
+await call('/session',undefined,200,'DELETE');
+await call('/auth/login',{email,password:'wrong-password'},401);
+await call('/auth/login',{email,password});
+s=await call('/state',undefined,200,'GET');assert.equal(s.user.role,'ADMIN');assert.equal(s.users.length,3);assert.ok(s.users.every(u=>!('password_hash' in u)));
+await call('/session',undefined,200,'DELETE');
+await call('/auth/login',{email:`qc-${suffix}@example.test`,password});
+await call('/users',{name:'Cannot create',email:`invalid-${suffix}@example.test`,role:'ADMIN',password},403);
+await call('/session',{role:'ADMIN'},403);
+await call('/auth/password',{current_password:'wrong',new_password:'Another-password-2026'},401);
+await call('/auth/password',{current_password:password,new_password:'Another-password-2026'});
+await call('/state',undefined,401,'GET');
+await call('/auth/login',{email:`qc-${suffix}@example.test`,password},401);
+await call('/auth/login',{email:`qc-${suffix}@example.test`,password:'Another-password-2026'});
+s=await call('/state',undefined,200,'GET');assert.equal(s.user.role,'QC');
+console.log(`PASS: ${checks} authentication checks: registration, persistent login, password hashing/change, real membership and demo separation.`);

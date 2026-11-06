@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1793839850616,
+      "tag": "0000_overjoyed_skreet",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1793878742852,
+      "tag": "0001_exhausted_lot_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793884558537,
+      "tag": "0002_fixed_old_lace",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1793887672990,
+      "tag": "0003_premium_bromley",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1793888622498,
+      "tag": "0004_fixed_gabe_jones",
+      "breakpoints": true
+    }
+  ]
+}

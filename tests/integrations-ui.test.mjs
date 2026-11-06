@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import vm from 'node:vm';
+import ts from 'typescript';
+const require=createRequire(import.meta.url);
+const code=ts.transpileModule(readFileSync('components/integrations.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+const context={exports:{},require:name=>name==='./context'||name==='./ui'||name==='../lib/types'||name.endsWith('.css')?{}:require(name)};vm.runInNewContext(code,context);
+const {parseIntegrationCSV,integrationCSV}=context.exports;
+test('CSV import supports quoted commas, escaped quotes, BOM and CRLF without altering contents',()=>{const rows=parseIntegrationCSV('\uFEFFcode,tea_type,supplier,origin,received_at,weight\r\nERP-1,Tea,"HTX, \"\"A\"\"","North\nValley",2026-11-05,1.125\r\n');assert.equal(rows.length,1);assert.equal(rows[0].supplier,'HTX, "A"');assert.equal(rows[0].origin,'North\nValley');assert.equal(rows[0].weight,'1.125');});
+test('CSV import rejects missing, duplicate or extra headers and malformed quotes/row widths',()=>{for(const text of ['code,weight\nA,1','code,tea_type,supplier,origin,received_at,code\nA,B,C,D,E,F','code,tea_type,supplier,origin,received_at,weight,qc_status\nA,B,C,D,E,F,PASSED','code,tea_type,supplier,origin,received_at,weight\nA,B,C,D,E','code,tea_type,supplier,origin,received_at,weight\nA,B,"unterminated,D,E,F'])assert.throws(()=>parseIntegrationCSV(text));});
+test('CSV export quotes content and neutralizes spreadsheet formulas',()=>{const csv=integrationCSV([{code:'ERP-1',tea_type:'Tea',supplier:'=CMD()',origin:'A,"B"',received_at:'2026-11-05',initial_grams:1125,available_grams:1000,qc_status:'NOT_STARTED',release_status:'NOT_READY',archived:0}]);assert.match(csv,/"'=CMD\(\)"/);assert.match(csv,/"A,""B"""/);assert.match(csv,/"1.125"/);assert.doesNotMatch(csv,/undefined|NaN/);});
