@@ -35,3 +35,9 @@ Các tài liệu closeout và smoke test được đồng bộ trong phiên bả
 - ERP khách hàng: người dùng xác nhận chưa có endpoint thử nghiệm. Adapter API/import/export/outbox đã kiểm thử, chưa có kết nối ERP thực.
 
 Không coi kết quả native deployment hay HTTP smoke là bằng chứng thay cho hai mục này.
+
+## Cấu hình Vercel
+
+`vercel.json` trong thư mục ứng dụng chọn framework Next.js, build bằng `npm run build` và output `.next`. Trong Vercel, Root Directory phải là thư mục chứa `package.json` và `vercel.json`: chọn `giu-lo` nếu repository chứa cả thư mục cha, hoặc `.` nếu repository bắt đầu ngay tại ứng dụng. Xóa giá trị `.output` trong Output Directory của Project Settings; để Next.js default hoặc dùng `.next` như cấu hình trong repository.
+
+Thay đổi cấu hình này xử lý thư mục output; backend hiện vẫn phụ thuộc `cloudflare:workers` và binding D1/R2. Chạy Next.js trên Vercel cần điều chỉnh lớp truy cập backend/storage hoặc kết nối đến backend Cloudflare phù hợp. Chưa có bằng chứng build/deploy Vercel thành công; không coi thay đổi ba script Next.js hoặc thư mục output là hoàn tất chuyển nền tảng.
