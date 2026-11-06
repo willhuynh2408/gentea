@@ -7,6 +7,7 @@ import {handleSharing,handlePublicSharing} from '../../../lib/sharing';
 import {handleOperations} from '../../../lib/operations';
 import type {User,Audit,Document} from '../../../lib/types';
 import {handleIntegrations,handleIntegrationPublic} from '../../../lib/integrations';
+import {startControl} from '../../../lib/control';
 
 export const dynamic='force-dynamic';
 async function handle(r:Request){
@@ -52,6 +53,7 @@ async function handle(r:Request){
     if(resource==='lots'&&r.method==='POST'&&!id){if(r.headers.has('X-Giu-Lo-Organization')&&r.headers.get('X-Giu-Lo-Organization')!==u.organization_id||r.headers.has('X-Giu-Lo-User')&&r.headers.get('X-Giu-Lo-User')!==u.id)throw new ApiError(409,'Phiên tài khoản đã thay đổi. Bản nháp chỉ được đồng bộ bằng tài khoản đã lưu.');return json(await createLot(db,u,await body(r)),201);}
     if(resource==='lots'&&id&&r.method==='PATCH')return json(await editLot(db,u,id,await body(r)));
     if(resource==='lots'&&id&&r.method==='POST'){
+      if(action==='start-control'&&parts.length===3){await requireUser(db,r,['ADMIN','QC']);return json(await startControl(db,u,id),201);}
       if(action==='qc'){await requireUser(db,r,['ADMIN','QC']);return json(await addQC(db,u,id,await body(r)),201);}
       if(action==='decision'){await requireUser(db,r,['ADMIN','QC']);return json(await decide(db,u,id,await body(r)),201);}
       if(action==='documents'){if(!env.BUCKET)throw new ApiError(503,'Kho hồ sơ chưa được cấu hình.');return json(await uploadDocument(db,env.BUCKET,u,id,r),201);}

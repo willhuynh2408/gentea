@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "./completion.css";
+import "./flow.css";
 
 export const metadata: Metadata = {
   title: "GIỮ LÔ — Kiểm soát từng lô trà",

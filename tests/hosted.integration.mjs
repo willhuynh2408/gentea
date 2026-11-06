@@ -24,6 +24,10 @@ export async function verifyHosted({baseURL,siteToken}){
  let state=JSON.parse((await call('/api/state')).text);assert.equal(state.user.is_demo,1);assert.equal(state.lots.length,8);
  const input={code:'QA-HOSTED-'+crypto.randomUUID().slice(0,8).toUpperCase(),tea_type:'Trà QA minh họa',supplier:'Nguồn QA minh họa',origin:'Dữ liệu kiểm thử triển khai',received_at:'2026-11-06',weight:10};
  const id=JSON.parse((await call('/api/lots','POST',input,201)).text).id;
+ await call(`/api/lots/${encodeURIComponent(id)}/start-control`,'POST',{},201);
+ const startedState=JSON.parse((await call('/api/state')).text);const startedLot=startedState.lots.find(l=>l.id===id);
+ assert.equal(startedLot.qc_status,'PENDING');assert.equal(startedLot.release_status,'NOT_READY');assert.equal(startedLot.available_grams,10000);assert.ok(startedState.audit.some(a=>a.entity_id===id&&a.action==='START_CONTROL'));
+ await call(`/api/lots/${encodeURIComponent(id)}/start-control`,'POST',{},409);
  await call(`/api/lots/${encodeURIComponent(id)}/decision`,'POST',{decision:'RELEASED',reason:'Kiểm thử chặn trước khi đủ hồ sơ'},409);
  const form=new FormData();form.set('document_type','SOURCE');form.set('file',new Blob(['%PDF-1.4\n% QA deployment illustrative document\n%%EOF'],{type:'application/pdf'}),'qa-minh-hoa.pdf');
  const documentId=JSON.parse((await call(`/api/lots/${encodeURIComponent(id)}/documents`,'POST',form,201)).text).id;
@@ -35,7 +39,7 @@ export async function verifyHosted({baseURL,siteToken}){
  const batchId=JSON.parse((await call('/api/blends','POST',{code:'QA-BLEND-'+crypto.randomUUID().slice(0,8).toUpperCase(),name:'Mẻ QA minh họa triển khai',produced_on:'2026-11-06',note:'Kiểm thử triển khai',inputs:[{lot_id:id,weight:2},{lot_id:seeded.id,weight:3}]},201)).text).id;
  state=JSON.parse((await call('/api/state')).text);assert.equal(state.lots.find(l=>l.id===id).available_grams,8000);assert.equal(state.inputs.filter(i=>i.batch_id===batchId).length,2);assert.ok(state.audit.some(a=>a.entity_id===id));
  await call('/api/session','DELETE');await call('/api/state','GET',undefined,401);
- return {checks,origin:base.origin,result:'passed',scope:'owner-private HTTPS, SSR, session, D1/R2, gate, multi-input blend, stock and trace evidence; isolated illustrative demo data'};
+ return {checks,origin:base.origin,result:'passed',scope:'owner-private HTTPS, SSR, session, single-lot control start/audit/duplicate guard, D1/R2, gate, multi-input blend, stock and trace evidence; isolated illustrative demo data'};
 }
 
 async function hiddenInput(){

@@ -52,3 +52,12 @@ Cập nhật 06/11/2026. Nguồn: `features.md` và `design.md`. `[x]` nghĩa l�
 - [x] Xuất bản hosted: native Sites xác nhận thành công ngày 06/11/2026; giữ quyền riêng tư hiện có. 19 kiểm tra HTTP trên hosted đã đạt, gồm HTTPS/phiên/D1/R2/Gate/phối nhiều lô/tồn kho/truy xuất. Xem `DEPLOYMENT.md`.
 
 Không triển khai blockchain, phòng kiểm nghiệm, chứng nhận pháp lý hay ERP toàn diện: hai tài liệu xác định chúng ngoài phạm vi. Không bịa kết quả pilot hoặc số liệu cải thiện hiệu suất người dùng.
+
+## Điều chỉnh flow.md — 06/11/2026
+
+- [x] KPI bỏ icon; count/badge phẳng, tăng chữ/chiều cao và CircleAlert cho bị chặn.
+- [x] Quy trình tĩnh; nút toàn chiều ngang, modal chọn một lô và xác nhận gọi API có quyền/audit.
+- [x] Nhãn QC, phân trang 10/20/50/100 và tổng/khoảng dòng.
+- [x] Bốn palette đúng mã màu, TeaIcon chung trên các màn hình nguyên liệu.
+- [x] Test database/UI/handler, HTTP mới và hồi quy; review độc lập. Chi tiết tại `FLOW-REPORT.md`.
+- [ ] Xác nhận cập nhật hosted và smoke test mới; ghi sau kết quả native Sites.

@@ -13,6 +13,8 @@ function Add-SourceDirectory([string]$directory) {
   foreach ($entry in Get-ChildItem -LiteralPath $directory -Force) {
     if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
     if ($entry.PSIsContainer) {
+      $relativeDirectory = $entry.FullName.Substring($projectRoot.Length+1).Replace('\','/')
+      if ($relativeDirectory -in @('.superdesign/init','.superdesign/tmp')) { continue }
       if ($entry.Name -notin $excludedDirectories) { Add-SourceDirectory $entry.FullName }
     } elseif ($entry.Name -notlike '.env*' -and $entry.Name -notlike '.dev.vars*' -and $entry.Extension -notin @('.pem','.key','.log','.tsbuildinfo')) {
       $entryName = 'giu-lo/' + $entry.FullName.Substring($projectRoot.Length+1).Replace('\','/')

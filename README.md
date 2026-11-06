@@ -2,6 +2,8 @@
 
 Nền tảng B2B quản lý lô trà: **tạo lô → hồ sơ → QC → phê duyệt → phối trộn → truy xuất**.
 
+Đợt điều chỉnh theo `flow.md`: [đối chiếu và kiểm thử](FLOW-REPORT.md). Dashboard có bắt đầu kiểm soát theo một lô; danh sách hỗ trợ 10/20/50/100 dòng và bộ màu trà thống nhất.
+
 Bản hosted: **https://giu-lo-gentea-2026.fernymallard.chatgpt.site** — quyền truy cập riêng tư theo chủ sở hữu Site. Xem [DEPLOYMENT.md](DEPLOYMENT.md) để biết bằng chứng triển khai và kiểm thử hosted.
 
 ## Khởi chạy

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect,useRef,useId,type ReactNode,type ButtonHTMLAttributes } from 'react';
 import Link from 'next/link';
-import { ArrowRight,Check,Clock3,ShieldCheck,ShieldX,Minus,Leaf,X,Search,Inbox,LoaderCircle } from 'lucide-react';
+import { ArrowRight,Check,Clock3,ShieldCheck,CircleAlert,Minus,Leaf,X,Search,Inbox,LoaderCircle } from 'lucide-react';
 export const fmt=(grams:number)=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3}).format(grams/1000);
 export const dateLabel=(value:string)=>new Date(value.length===10?value+'T00:00:00+07:00':value).toLocaleDateString('vi-VN',{timeZone:'Asia/Bangkok',day:'2-digit',month:'2-digit',year:'numeric'});
 export const timeLabel=(value:string)=>new Date(value).toLocaleString('vi-VN',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
@@ -9,7 +9,7 @@ export const roles={ADMIN:'Quản trị viên',QC:'Nhân viên QC',OPERATOR:'Nh�
 export function Brand({light=false}:{light?:boolean}){return <span className={'brand '+(light?'brand-light':'')}><span className="brand-mark"><Leaf size={24} strokeWidth={1.6}/></span><span>GIỮ LÔ<span className="brand-tag">EVERY TEA LOT MATTERS</span></span></span>}
 export function Button({variant='primary',busy=false,children,className='',...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:string;busy?:boolean}){return <button className={`button ${variant} ${className}`} {...props} disabled={props.disabled||busy}>{busy?<LoaderCircle size={16} className="spin"/>:null}{children}</button>}
 export function ActionLink({href,children,variant='primary'}:{href:string;children:ReactNode;variant?:string}){return <Link className={`button ${variant}`} href={href}>{children}</Link>}
-const statuses:Record<string,[string,string,typeof Check]>={RELEASED:['Được phép sử dụng','success',ShieldCheck],NOT_READY:['Chưa đủ điều kiện','neutral',Minus],BLOCKED:['Bị chặn','danger',ShieldX],READY_FOR_REVIEW:['Sẵn sàng xét duyệt','info',Check],PENDING:['Chờ kiểm tra','warning',Clock3],NOT_STARTED:['Chưa kiểm tra','warning',Clock3],PASSED:['QC đạt','success',Check],FAILED:['QC không đạt','danger',X]};
+const statuses:Record<string,[string,string,typeof Check]>={RELEASED:['Được phép sử dụng','success',ShieldCheck],NOT_READY:['Chưa đủ điều kiện','neutral',Minus],BLOCKED:['Bị chặn','danger',CircleAlert],READY_FOR_REVIEW:['Sẵn sàng xét duyệt','info',Check],PENDING:['Cần kiểm tra','warning',Clock3],NOT_STARTED:['Cần kiểm tra','warning',Clock3],PASSED:['Đạt','success',Check],FAILED:['Không đạt','danger',X]};
 export function Badge({status,compact=false}:{status:string;compact?:boolean}){const [label,color,Icon]=statuses[status]??[status,'neutral',Minus];return <span className={`badge ${color} ${compact?'compact':''}`}><Icon size={13}/>{label}</span>}
 export function PageHeader({eyebrow,title,description,children}:{eyebrow?:string;title:string;description:string;children?:ReactNode}){return <div className="page-heading"><div>{eyebrow&&<div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1><p>{description}</p></div>{children&&<div className="heading-actions">{children}</div>}</div>}
 export function SectionTitle({title,description,children}:{title:string;description?:string;children?:ReactNode}){return <div className="section-title"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{children}</div>}

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "targets": {
+    "/dashboard": {
+      "targetKind": "existing-ui",
+      "projectId": "8802290d-f2d9-4aef-aa55-e0b0b8266d4a",
+      "activeDraftId": "ee7b452e-9071-4624-be76-1af6f5995d21",
+      "designSystemPath": ".superdesign/design-system.md",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        ".superdesign/init/theme.md:1:4",
+        "components/application.tsx",
+        "components/dashboard.tsx",
+        "components/lots.tsx",
+        "components/ui.tsx",
+        "components/tea-icon.tsx",
+        "lib/tea-palette.ts",
+        "app/flow.css"
+      ],
+      "fingerprints": {
+        ".superdesign/design-system.md": "0956fcd215a9667e519f41743efd39c7fca19523de355e48469511f8eade3ced",
+        ".superdesign/init/theme.md": "eef416b76ed89bd4cd0151ad5fea043a24c9baa95e7fc70ec2f32f2509fc16d9",
+        "components/application.tsx": "00a7474f736e214ae69cd62f489aa885ae8094b78251c747c9b4755f514e4ae3",
+        "components/dashboard.tsx": "b6aa428f1bdc6d49f012fedd1ef3553f8df5514036484c5858502b82b5ac8415",
+        "components/lots.tsx": "6873de6bc534f159c45bd08fc3b44da0c0c01e3a050f90eb81f942c99f334e73",
+        "components/ui.tsx": "d79f6dace599674dd4d7d5dde4ddbac6642a851c4c38154ba992ef982be385b8",
+        "components/tea-icon.tsx": "58034ccf48249a98edaf5972ffcdbecb87623643249fd1399fe962bafffcdf5e",
+        "lib/tea-palette.ts": "ec30777dfb1e3a8527ad2c6a9b76af510ffc09cd83e687424a745a4983cb28ca",
+        "app/flow.css": "956e916f770c1d70e5e5cec3359e889f91ec3130d71816327bc4434180bd7f71"
+      },
+      "components": [],
+      "drafts": {
+        "ee7b452e-9071-4624-be76-1af6f5995d21": {
+          "title": "Giu Lo - Tea Operations Dashboard",
+          "visualDirection": "flow.md flat badges, iconless KPI and single-lot control",
+          "currentVersion": 2
+        }
+      },
+      "updatedAt": "2026-11-06T04:17:56.529Z"
+    }
+  }
+}

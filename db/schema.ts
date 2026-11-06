@@ -19,3 +19,4 @@ export const blendInputs=sqliteTable('blend_inputs',{id:id(),batch_id:text().not
 export const auditLogs=sqliteTable('audit_logs',{id:id(),organization_id:org(),entity_type:text().notNull(),entity_id:text().notNull(),action:text().notNull(),actor_id:text().notNull().references(()=>users.id),previous_value:text(),new_value:text(),created_at:time()});
 export * from './management-schema';
 export * from './operations-schema';
+export const qcStartEvents=sqliteTable('qc_start_events',{id:id(),organization_id:org(),lot_id:text().notNull().references(()=>lots.id),actor_id:text().notNull().references(()=>users.id),created_at:time()});

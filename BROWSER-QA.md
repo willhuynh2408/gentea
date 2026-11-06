@@ -35,6 +35,14 @@ Mỗi ca cần ghi browser/version, viewport, kết quả thực tế, lỗi con
 | V21 | Tổ chức test riêng: tạo nhân sự QC+Operator, đăng nhập; Admin khóa tài khoản | Nhân sự làm đúng cả hai vai trò; khóa kết thúc quyền truy cập; không dùng demo để nâng quyền tài khoản thật | Chưa chạy |
 | V22 | Tab/Shift+Tab toàn luồng, Escape dialog, zoom và reduced motion | Focus nhìn rõ/không kẹt; nút thao tác chạm được; trạng thái có chữ/icon; label và lỗi đọc được; không tràn toàn trang | Chưa chạy |
 
+## Bổ sung theo flow.md
+
+| ID | Thao tác | Kết quả cần quan sát | Trạng thái |
+|---|---|---|---|
+| V23 | Xem KPI, count và trạng thái trên desktop/tablet/mobile | KPI không có icon; mọi badge không nền/viền, chữ đủ đọc; badge không bị cắt và count giãn theo section title; dấu chấm than ở trạng thái bị chặn | Chưa chạy |
+| V24 | Trong tổ chức QA có ít nhất 23 lô, chọn 10/20/50/100; lọc khi đang ở trang cuối | Đúng giới hạn và tổng/khoảng dòng; đổi cỡ/lọc về trang hợp lệ; màu bốn loại trà đúng, tên loại vẫn đọc được | Chưa chạy |
+| V25 | Dashboard → Bắt đầu kiểm soát → chọn một lô → Hủy; mở lại → Xác nhận; thử bấm liên tiếp | Hủy không đổi dữ liệu; xác nhận ghi đúng một lần, mở QC đúng lô; lô chuyển cần kiểm tra và mất duyệt hiện hành; Operator không thực hiện được | Chưa chạy |
+
 ## Điều kiện đóng E2
 
 Ghi kết quả thật cho các ca trên, sửa mọi lỗi chặn luồng chính hoặc phân quyền, chạy lại ca lỗi và test liên quan, rồi cập nhật `SPEC-CHECKLIST.md` và `TEST-REPORT.md`. Chỉ đổi E2 thành hoàn tất sau khi có bằng chứng trình duyệt; các bước xuất bản và ERP thật có điều kiện riêng.

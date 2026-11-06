@@ -55,3 +55,7 @@ Re-read original requirements and this ledger; did not restart completed package
 User then answered: source transmission and Sites publication authorized; no ERP test endpoint available. Continue E4 with the existing Site identity; retain E2 as blocked by unavailable tooling and E3 as deferred for missing external environment. The previous statements about no transmission describe the checkpoint before this authorization.
 
 E4 completion: native Sites confirmed the first publication succeeded at `https://giu-lo-gentea-2026.fernymallard.chatgpt.site`. Real hosted smoke verification passed 19 requests, including a denied pre-evidence release, private document persistence, valid QC/release and multi-lot stock deduction. Follow-up source publication includes the reusable hosted smoke test and these verified closeout documents; frontend/backend application code and build output are unchanged.
+
+## Follow-up flow.md — 06/11/2026
+
+User requested the supplied flow.md adjustments and confirmed start control for one selected lot. Implementation and review are recorded in `FLOW-REPORT.md` and `FLOW-REVIEW.md`; the active task plan is `docs/superpowers/plans/2026-11-06-flow.md`. Current checkpoint: 71 tests,24 new/373 core HTTP checks,25SSR routes, strict typing/lint/build and local migration0005 complete. Publishing the updated source continues under the existing authorization, with audience preserved.
