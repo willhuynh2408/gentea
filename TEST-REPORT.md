@@ -20,6 +20,7 @@ Luồng tạo lô → hồ sơ → QC cấu hình → phê duyệt → phối tr
 | `tests/completion.integration.mjs` | **3/3 case, 101 kiểm tra HTTP đạt** | Hồ sơ cấu hình, custom QC, revision và bù kho, khóa revision/stage/order/mass, thành phẩm, QR/redaction/revoke/cross-tenant, portal rotation và 5 vòng accept/reject race không lô mồ côi, nhiều vai trò/khóa, API key READ/IMPORT/revoke, import atomic |
 | `tests/worker-errors.integration.mjs` | **8 yêu cầu từ chối liên tiếp đạt** | Đúng 403, các kết nối sau tiếp tục hoạt động |
 | `tests/routes.integration.mjs` | **25 route SSR + API 401 đạt** | Các trang public/quản trị/sản xuất/offline/integration trả HTML tiếng Việt, không nhúng hash nhạy cảm; API dữ liệu vẫn yêu cầu đăng nhập |
+| `tests/hosted.integration.mjs` | **19 kiểm tra HTTP hosted đạt** | HTTPS, 5 trang SSR, API yêu cầu phiên, cookie HttpOnly/Strict/Secure, D1 demo/tạo lô, R2 upload/download/xác minh, chặn duyệt thiếu hồ sơ, QC/duyệt hợp lệ, phối nhiều lô/trừ kho/quan hệ/audit và đăng xuất |
 
 Toàn bộ các bộ HTTP trong bảng đã chạy lại đạt trên **Worker từ bản build tại `127.0.0.1:8788`**, dùng D1/R2 local đã migrate `0000`–`0004`. Các test tự tạo tổ chức QA riêng; không sửa tổ chức đang mở của người dùng. Các bộ nghiệp vụ/auth/quản trị/mở rộng cũng chạy đạt trên dev server `127.0.0.1:5173` trong quá trình tích hợp.
 
@@ -44,8 +45,10 @@ Review độc lập F1–F5 và bản đồ yêu cầu: [SPEC-AUDIT.md](SPEC-AUD
 
 1. **Browser visual/mobile/keyboard:** công cụ trả `The browser access host is unavailable`; lần native approval ở phiên trước timeout. Đã có CSS responsive, label, focus, native dialog, drawer trap/inert, reduced motion và các test SSR/offline; chưa có ảnh chụp QA hay xác nhận tương tác trên browser thật. Không dùng kết quả HTTP thay cho mục này.
 2. **ERP khách hàng:** API/import/export/outbox đã hoạt động và có kiểm thử; HMAC, lease, idempotency và redirect được thử bằng mock fetch. Chưa có endpoint/credentials khách hàng và chưa gửi payload thực ra ngoài.
-3. **Hosted:** người dùng đã cho phép gửi mã nguồn lên Sites và xuất bản ngày 06/11/2026, giải quyết điều kiện thiếu sự cho phép của lần automatic approval review trước. Đang tiếp tục triển khai; chỉ ghi nhận xuất bản thành công khi native Sites trả kết quả xác nhận. Quyền truy cập riêng tư được giữ nguyên.
+Hosted đã được native Sites xác nhận **succeeded** ngày 06/11/2026 tại `https://giu-lo-gentea-2026.fernymallard.chatgpt.site`. Người dùng đã cho phép gửi nguồn và xuất bản; quyền riêng tư hiện có được giữ nguyên. 19 kiểm tra HTTPS trên bản hosted đã chạy đạt, dùng dữ liệu demo QA riêng, không gửi payload tới ERP. Chi tiết lần triển khai đầu tiên: `DEPLOYMENT.md`.
 
 Tiếp tục cùng ngày: đã kiểm tra lại 25 route SSR và API 401 trên Worker local, đều đạt. Browser host và native Computer Use pipe vẫn không khả dụng. Kịch bản nghiệm thu 22 ca được chuẩn bị tại `BROWSER-QA.md`, chưa đánh dấu ca browser nào đạt. Người dùng xác nhận chưa có endpoint ERP thử nghiệm.
+
+Smoke test hosted được điều chỉnh để giữ cookie `giu_session` theo tên khi cổng Sites đồng thời đặt cookie riêng, và chấp nhận đúng status `201` của API tạo quyết định. Đây là sửa bộ kiểm thử; không thay đổi logic ứng dụng đã deploy. Bản chạy hoàn chỉnh sau sửa đạt 19/19; syntax check và scoped ESLint của script cũng đạt.
 
 Ba hình xem trước trên website là SVG giao diện do dự án tạo, có nhãn minh họa; không trình bày chúng như screenshot nghiệm thu. Thời gian tra cứu hiển thị là phép đo cục bộ đến frame tiếp theo, không phải thời gian hoàn thành công việc của người dùng hay kết quả pilot. Các ngưỡng QC mặc định không phải tiêu chuẩn pháp lý.

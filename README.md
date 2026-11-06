@@ -2,6 +2,8 @@
 
 Nền tảng B2B quản lý lô trà: **tạo lô → hồ sơ → QC → phê duyệt → phối trộn → truy xuất**.
 
+Bản hosted: **https://giu-lo-gentea-2026.fernymallard.chatgpt.site** — quyền truy cập riêng tư theo chủ sở hữu Site. Xem [DEPLOYMENT.md](DEPLOYMENT.md) để biết bằng chứng triển khai và kiểm thử hosted.
+
 ## Khởi chạy
 
 Yêu cầu Node.js 24 (các kiểm thử dùng `node:sqlite`), npm và Git. Trong PowerShell, dùng `npm.cmd` nếu máy chặn `npm.ps1`.
@@ -96,3 +98,5 @@ Ngưỡng 7% mặc định là minh họa, không phải chuẩn pháp lý. Admi
 ## Hosting
 
 Danh tính Site và binding D1/R2 nằm trong `.openai/hosting.json`. Giữ nguyên `project_id`; không đưa `.wrangler`, `.env`, token, tệp upload hay dữ liệu local vào Git. Người dùng đã cho phép gửi nguồn lên Sites và xuất bản ngày 06/11/2026, sau lần kiểm duyệt trước đó chặn vì thiếu sự cho phép. Giữ nguyên quyền riêng tư hiện có; trạng thái deployment phải dựa trên kết quả native Sites.
+
+Lần xuất bản đầu đã được native Sites xác nhận thành công và smoke test hosted đạt 19 kiểm tra. Script `tests/hosted.integration.mjs` nhận cấu hình và token truy cập Site qua stdin ẩn, không lưu token ra tệp/argv. Chỉ dùng với Site và dữ liệu QA đã được cho phép.

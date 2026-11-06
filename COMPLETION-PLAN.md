@@ -11,7 +11,7 @@ Authority: original design.md + features.md; user explicitly requests all remain
 - [x] E1. Automated tester: 61 unit/DB/offline/SSR cases, 526 business/auth/management/completion/denial HTTP checks, 25 SSR routes and unauthenticated API check. Strict typecheck/build pass; lint 0 errors and one root-layout font warning. Final checklist, report and source archive prepared.
 - [ ] E2. Browser visual/mobile/accessibility acceptance: browser access host unavailable; preserve as unverified, not a passed automated test.
 - [ ] E3. Customer ERP endpoint delivery: user confirmed no test endpoint is available. Adapter tests are complete; actual customer-system validation is deferred until an endpoint exists.
-- [ ] E4. Hosted publication: user explicitly authorized source transmission to Sites and publication on 06/11/2026. Preserve existing owner-private audience; deployment is in progress.
+- [x] E4. Hosted publication: authorized on 06/11/2026, deployed successfully with owner-private audience preserved. First deployment `appgdep_6aed39288e788191a16f536b0c1891f5`; 19 hosted HTTP checks passed for HTTPS/session/D1/R2/gate/blend/stock/trace evidence. See `DEPLOYMENT.md`.
 
 ## HTTP contracts (all authenticated endpoints org-scoped)
 
@@ -53,3 +53,5 @@ Ruling: proposed pilot metrics use actual historical approval references and loc
 Re-read original requirements and this ledger; did not restart completed packages A–E1. Retried E2 discovery: browser host remains unavailable, and native Computer Use pipe now also returns OS error 2. Prepared `BROWSER-QA.md` with 22 concrete cases and desktop/tablet/mobile evidence requirements; cases remain explicitly unexecuted. Requested only the missing Sites authorization and customer ERP test endpoint, without assuming a reply or permission. No external payload/source transmission performed.
 
 User then answered: source transmission and Sites publication authorized; no ERP test endpoint available. Continue E4 with the existing Site identity; retain E2 as blocked by unavailable tooling and E3 as deferred for missing external environment. The previous statements about no transmission describe the checkpoint before this authorization.
+
+E4 completion: native Sites confirmed the first publication succeeded at `https://giu-lo-gentea-2026.fernymallard.chatgpt.site`. Real hosted smoke verification passed 19 requests, including a denied pre-evidence release, private document persistence, valid QC/release and multi-lot stock deduction. Follow-up source publication includes the reusable hosted smoke test and these verified closeout documents; frontend/backend application code and build output are unchanged.

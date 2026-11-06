@@ -1,0 +1,35 @@
+# GIỮ LÔ — bằng chứng xuất bản
+
+Ngày: **06/11/2026**, múi giờ Asia/Bangkok.
+
+- URL: **https://giu-lo-gentea-2026.fernymallard.chatgpt.site**
+- Quyền truy cập: **owner-private**, giữ nguyên cấu hình Site hiện có. Xuất bản không đồng nghĩa mở cho mọi người; chủ sở hữu đăng nhập qua cổng Sites và có thể vào demo/tài khoản của ứng dụng.
+- Người dùng đã cho phép gửi mã nguồn lên Sites và xuất bản. Không gửi dữ liệu ERP hoặc tệp vận hành local.
+
+## Lần xuất bản đầu tiên được xác nhận
+
+| Trường | Giá trị |
+|---|---|
+| Site ID | `appgprj_6aebd0d5c10481918dd53dc604f2845d` |
+| Phiên bản đầu | `1` |
+| Source commit | `604cc0402ae84f6cadd9f252a0a05336a49df755` |
+| Version ID | `appgprj_6aebd0d5c10481918dd53dc604f2845d~appgver_92ef4667bb148191918f92dc80ffaa63` |
+| Deployment ID | `appgdep_6aed39288e788191a16f536b0c1891f5` |
+| Trạng thái native | `succeeded` |
+
+Kho nguồn được đồng bộ qua helper chính thức Sites, cùng Site ID; archive deployment xuất từ checkout đã push. Database local, upload, dependency và token không được gửi trong source repository. Việc thiết lập tin cậy Git chỉ áp dụng tạm thời cho đúng checkout trong tiến trình helper, không sửa cấu hình Git toàn máy.
+
+## Kiểm thử trên bản hosted
+
+`tests/hosted.integration.mjs` chạy đạt **19/19 yêu cầu HTTPS**, với token truy cập Site truyền qua stdin ẩn và chỉ gửi đến đúng origin của Site. Test dùng một tổ chức demo minh họa riêng.
+
+Đã xác minh: 5 trang SSR; API chưa có phiên trả 401; cookie phiên có HttpOnly, SameSite=Strict và Secure; D1 tạo/đọc dữ liệu; R2 upload/download hồ sơ; từ chối phê duyệt khi thiếu hồ sơ; xác minh hồ sơ, QC và phê duyệt; mẻ hai lô trừ đúng tồn kho, giữ đầu vào và audit; đăng xuất chặn truy cập lại.
+
+Các tài liệu closeout và smoke test được đồng bộ trong phiên bản tiếp theo; mã ứng dụng và build output giữ nguyên so với phiên bản đã kiểm thử hosted này. Bảng trên ghi bằng chứng lần xuất bản đầu, không giả định đó luôn là phiên bản mới nhất của Site.
+
+## Còn chưa xác minh
+
+- Visual/mobile/keyboard thật: browser access host và native Computer Use pipe không hoạt động; xem 22 ca trong `BROWSER-QA.md`.
+- ERP khách hàng: người dùng xác nhận chưa có endpoint thử nghiệm. Adapter API/import/export/outbox đã kiểm thử, chưa có kết nối ERP thực.
+
+Không coi kết quả native deployment hay HTTP smoke là bằng chứng thay cho hai mục này.

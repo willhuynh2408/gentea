@@ -49,6 +49,6 @@ Cập nhật 06/11/2026. Nguồn: `features.md` và `design.md`. `[x]` nghĩa l�
 - [x] Luồng API xuyên suốt, quyền/tổ chức/CSRF, race/tồn kho, thu hồi duyệt và hồi quy được kiểm thử tự động; xem `TEST-REPORT.md`.
 - [ ] Nghiệm thu visual/keyboard/mobile trên browser thật: công cụ báo `The browser access host is unavailable`. CSS và test SSR không thay thế bước này.
 - [ ] Xác minh với endpoint ERP thực của doanh nghiệp: người dùng xác nhận chưa có endpoint thử nghiệm; adapter được kiểm thử bằng mock, chưa gửi dữ liệu tới ERP thật.
-- [ ] Xuất bản hosted: người dùng đã cho phép gửi nguồn lên Sites và xuất bản ngày 06/11/2026; đang triển khai với quyền riêng tư hiện có. Kết quả deployment được ghi riêng sau khi native Sites xác nhận.
+- [x] Xuất bản hosted: native Sites xác nhận thành công ngày 06/11/2026; giữ quyền riêng tư hiện có. 19 kiểm tra HTTP trên hosted đã đạt, gồm HTTPS/phiên/D1/R2/Gate/phối nhiều lô/tồn kho/truy xuất. Xem `DEPLOYMENT.md`.
 
 Không triển khai blockchain, phòng kiểm nghiệm, chứng nhận pháp lý hay ERP toàn diện: hai tài liệu xác định chúng ngoài phạm vi. Không bịa kết quả pilot hoặc số liệu cải thiện hiệu suất người dùng.
