@@ -2,12 +2,12 @@
 import {useState,useEffect,useCallback,useRef} from 'react';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import Link from 'next/link';
-import {LayoutDashboard,Layers3,ClipboardCheck,ShieldCheck,GitMerge,ScanLine,History,ChevronRight,Menu,X,RefreshCw,LogOut,Info,CheckCircle2,AlertCircle,Building2,BarChart3,Settings2,Bell,Factory,CloudOff,PlugZap} from 'lucide-react';
+import {LayoutDashboard,Layers3,ClipboardCheck,ShieldCheck,GitMerge,ScanLine,History,ChevronRight,Menu,X,RefreshCw,LogOut,CheckCircle2,AlertCircle,Building2,BarChart3,Settings2,Bell,Factory,CloudOff,PlugZap} from 'lucide-react';
 import {AppContext} from './context';
 import {actionLabel} from '../lib/action-label';
 import {hasRole,type AppData} from '../lib/types';
 import {Brand,roles,Skeleton,Button,Empty,SearchBox,PageHeader} from './ui';
-import {Marketing,Login} from './marketing';
+import {Marketing} from './marketing';
 import {Dashboard} from './dashboard';
 import {Lots,NewLot,LotDetail,HistoryList} from './lots';
 import {QualityControl,ReleaseGate} from './quality';
@@ -58,10 +58,9 @@ export function Application(){
  async function perform<T=Record<string,unknown>>(path:string,payload?:unknown,message='Đã lưu thay đổi.',method='POST'):Promise<T|null>{
   if(busy)return null;setBusy(true);try{const isForm=payload instanceof FormData;const r=await fetch('/api'+path,{method,headers:isForm?{}:{'Content-Type':'application/json'},body:payload===undefined?undefined:isForm?payload:JSON.stringify(payload)});const b=await r.json() as {error?:string;[key:string]:unknown};if(!r.ok){if(r.status===401)router.replace('/login');if(r.status===409)await refresh();throw new Error(b.error??'Không thể lưu thay đổi.');}await refresh();toast(message);return b as T;}catch(e){toast(e instanceof Error?e.message:'Không thể lưu thay đổi. Vui lòng thử lại.',true);return null;}finally{setBusy(false);}
  }
- async function switchRole(role:string){setBusy(true);try{const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role})});const b=await r.json() as {error?:string;[key:string]:unknown};if(!r.ok)throw new Error(b.error);await refresh();toast('Đã chuyển vai trò demo. Dữ liệu được giữ nguyên.');}catch(e){toast(e instanceof Error?e.message:'Không thể đổi vai trò.',true);}finally{setBusy(false);}}
  async function signOut(){const r=await fetch('/api/session',{method:'DELETE'});if(!r.ok){toast('Không thể đăng xuất. Vui lòng thử lại.',true);return;}try{localStorage.removeItem('giu-lo:offline-scope');}catch{}setData(null);router.push('/login');}
  if(isPublic){
-  if(pathname==='/login')return <AuthPortal/>;if(pathname==='/demo')return <Login/>;if(pathname==='/about')return <AboutPage/>;if(pathname==='/solution')return <SolutionPage/>;
+  if(pathname==='/login')return <AuthPortal/>;if(pathname==='/demo')return <AuthPortal/>;if(pathname==='/about')return <AboutPage/>;if(pathname==='/solution')return <SolutionPage/>;
   if(pathname.startsWith('/trace/'))return <PublicTrace token={decodeURIComponent(pathname.slice(7))}/>;
   if(pathname.startsWith('/supplier-portal/'))return <SupplierPortal token={decodeURIComponent(pathname.slice(17))}/>;
   return <Marketing/>;
@@ -92,12 +91,11 @@ export function Application(){
  return <div className="app-shell"><a className="skip-link" href="#main">Đến nội dung chính</a>{drawer&&<div className="sidebar-backdrop" onClick={()=>setDrawer(false)}/>}
   <aside ref={sidebarRef} inert={mobile&&!drawer?true:undefined} aria-label="Điều hướng ứng dụng" className={'sidebar '+(drawer?'open':'')}>
    <Link className="sidebar-brand" href="/dashboard"><Brand light/></Link><button className="icon-button sidebar-close" aria-label="Đóng menu" onClick={()=>setDrawer(false)}><X size={20}/></button>
-   <div className="workspace-switch"><span><Building2 size={19}/></span><div><strong>{data?.user.organization_name??'GIỮ LÔ'}</strong><small>{data?.user.is_demo?'Không gian minh họa':'Không gian tổ chức'}</small></div></div>
+   <div className="workspace-switch"><span><Building2 size={19}/></span><div><strong>{data?.user.organization_name??'GIỮ LÔ'}</strong><small>Không gian tổ chức</small></div></div>
    <nav aria-label="Điều hướng chính">{visible.map(n=><div key={n.href}>{n.group&&<span className="nav-group">{n.group}</span>}<Link href={n.href} className={pathname.startsWith(n.href)?'active':''} aria-current={pathname.startsWith(n.href)?'page':undefined}><n.Icon size={19}/><span>{n.label}</span>{n.href==='/notifications'&&unread>0&&<span className="nav-count">{unread}</span>}</Link></div>)}</nav>
    <div className="sidebar-profile"><span className="avatar gold">{data?.user.name.split(' ').map(s=>s[0]).join('')??'GL'}</span><div><strong>{data?.user.name??'Đang tải…'}</strong><small>{data?(data.user.roles??[data.user.role]).map(r=>roles[r]).join(' · '):'GIỮ LÔ'}</small></div><button aria-label="Đăng xuất" onClick={signOut}><LogOut size={17}/></button></div>
   </aside>
-  <div className="app-body" inert={mobile&&drawer?true:undefined}><header className="topbar"><div><button className="icon-button mobile-menu" aria-label="Mở menu điều hướng" aria-expanded={drawer} onClick={()=>setDrawer(true)}><Menu size={21}/></button><div className="breadcrumb"><span>Không gian làm việc</span><ChevronRight size={13}/><strong>{page.label}</strong></div></div><div className="topbar-right"><Link className="icon-button" href="/notifications" aria-label={`${unread} thông báo chưa đọc`}><Bell size={18}/>{unread>0&&<span className="notification-counter">{unread}</span>}</Link><button className="icon-button refresh-button" disabled={busy} onClick={()=>void refresh()} aria-label="Làm mới dữ liệu"><RefreshCw size={17} className={busy?'spin':''}/></button>{data?.user.is_demo?<label className="role-select"><span>Vai trò demo</span><select aria-label="Đổi vai trò demo" disabled={busy} value={data.user.role} onChange={e=>void switchRole(e.target.value)}><option value="ADMIN">Quản trị viên</option><option value="QC">Nhân viên QC</option><option value="OPERATOR">Nhân viên vận hành</option></select></label>:data?<span className="secure-pill">{roles[data.user.role]}</span>:null}<span className="avatar">{data?.user.name.split(' ').map(s=>s[0]).join('')??'GL'}</span></div></header>
-   <div className="demo-banner"><span><Info size={14}/><strong>{data?.user.is_demo?'DỮ LIỆU MINH HỌA':'DỮ LIỆU TỔ CHỨC'}</strong><span>{data?.user.is_demo?'Không gian trải nghiệm riêng · Thao tác lưu tại server':'Dữ liệu nội bộ · Truy cập theo phân quyền'}</span></span><Link href="/offline" className="demo-indicator"><CloudOff size={13}/>Nhập liệu ngoại tuyến</Link></div>
+  <div className="app-body" inert={mobile&&drawer?true:undefined}><header className="topbar"><div><button className="icon-button mobile-menu" aria-label="Mở menu điều hướng" aria-expanded={drawer} onClick={()=>setDrawer(true)}><Menu size={21}/></button><div className="breadcrumb"><span>Không gian làm việc</span><ChevronRight size={13}/><strong>{page.label}</strong></div></div><div className="topbar-right"><Link className="icon-button" href="/notifications" aria-label={`${unread} thông báo chưa đọc`}><Bell size={18}/>{unread>0&&<span className="notification-counter">{unread}</span>}</Link><button className="icon-button refresh-button" disabled={busy} onClick={()=>void refresh()} aria-label="Làm mới dữ liệu"><RefreshCw size={17} className={busy?'spin':''}/></button>{data?<span className="secure-pill">{roles[data.user.role]}</span>:null}<span className="avatar">{data?.user.name.split(' ').map(s=>s[0]).join('')??'GL'}</span></div></header>
    <main id="main" className="main-content">{error&&!data?<div className="card"><Empty title="Chưa tải được dữ liệu" description={error}><Button onClick={()=>void refresh()}>Thử lại</Button></Empty></div>:data?<AppContext.Provider key={pathname+params.toString()} value={{data,busy,refresh,perform,toast}}>{error&&<p className="notice warning" role="status">{error} · Đang giữ dữ liệu đã tải; các thao tác cần kết nối server.</p>}{content}</AppContext.Provider>:<Skeleton/>}</main>
    <OfflineStatus/>
   </div>

@@ -4,12 +4,17 @@ import {pathToFileURL} from 'node:url';
 // The owner-private Sites access token is accepted through hidden stdin only.
 // It is never written to source, argv, logs, or a different origin.
 export async function verifyHosted({baseURL,siteToken}){
- const base=new URL(baseURL);assert.equal(base.protocol,'https:');assert.equal(base.username,'');assert.equal(base.password,'');
- assert.equal(typeof siteToken,'string');assert.ok(siteToken.length>10);let cookie='',checks=0;
+ assert.equal(new URL(baseURL).protocol,'https:');assert.equal(typeof siteToken,'string');assert.ok(siteToken.length>10);
+ return verifyProduction({baseURL,siteToken});
+}
+
+export async function verifyProduction({baseURL,siteToken}){
+ const base=new URL(baseURL);assert.ok(['https:','http:'].includes(base.protocol));assert.equal(base.username,'');assert.equal(base.password,'');
+ if(base.protocol==='http:'){assert.ok(['127.0.0.1','localhost','[::1]'].includes(base.hostname));assert.equal(siteToken,undefined);}let cookie='',checks=0;
  async function call(path,method='GET',payload,status=200){
   const target=new URL(path,base);assert.equal(target.origin,base.origin);
   const isForm=payload instanceof FormData;
-  const response=await fetch(target,{method,redirect:'manual',headers:{'OAI-Sites-Authorization':'Bearer '+siteToken,Origin:base.origin,...(cookie?{Cookie:cookie}:{}),...(payload===undefined||isForm?{}:{'Content-Type':'application/json'})},body:payload===undefined?undefined:isForm?payload:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
+  const response=await fetch(target,{method,redirect:'manual',headers:{...(siteToken?{'OAI-Sites-Authorization':'Bearer '+siteToken}:{}),Origin:base.origin,...(cookie?{Cookie:cookie}:{}),...(payload===undefined||isForm?{}:{'Content-Type':'application/json'})},body:payload===undefined?undefined:isForm?payload:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
   assert.equal(response.status,status,`${method} ${path}: status ${response.status}`);checks++;
   // Sites may set its own gateway cookies on any response. Retain the app
   // session by name, as a browser cookie jar does, instead of replacing it.
@@ -18,28 +23,44 @@ export async function verifyHosted({baseURL,siteToken}){
   }
   return {response,text:await response.text()};
  }
- for(const path of ['/','/about','/solution','/demo','/dashboard']){const {text}=await call(path);assert.match(text,/<html[^>]+lang="vi"/);}
- await call('/api/state','GET',undefined,401);
- const session=await call('/api/session','POST',{role:'ADMIN'});assert.match(session.response.headers.get('set-cookie')??'',/HttpOnly/i);assert.match(session.response.headers.get('set-cookie')??'',/SameSite=Strict/i);assert.match(session.response.headers.get('set-cookie')??'',/Secure/i);
- let state=JSON.parse((await call('/api/state')).text);assert.equal(state.user.is_demo,1);assert.equal(state.lots.length,8);
- const input={code:'QA-HOSTED-'+crypto.randomUUID().slice(0,8).toUpperCase(),tea_type:'Trà QA minh họa',supplier:'Nguồn QA minh họa',origin:'Dữ liệu kiểm thử triển khai',received_at:'2026-11-06',weight:10};
- const id=JSON.parse((await call('/api/lots','POST',input,201)).text).id;
- await call(`/api/lots/${encodeURIComponent(id)}/start-control`,'POST',{},201);
- const startedState=JSON.parse((await call('/api/state')).text);const startedLot=startedState.lots.find(l=>l.id===id);
- assert.equal(startedLot.qc_status,'PENDING');assert.equal(startedLot.release_status,'NOT_READY');assert.equal(startedLot.available_grams,10000);assert.ok(startedState.audit.some(a=>a.entity_id===id&&a.action==='START_CONTROL'));
- await call(`/api/lots/${encodeURIComponent(id)}/start-control`,'POST',{},409);
- await call(`/api/lots/${encodeURIComponent(id)}/decision`,'POST',{decision:'RELEASED',reason:'Kiểm thử chặn trước khi đủ hồ sơ'},409);
- const form=new FormData();form.set('document_type','SOURCE');form.set('file',new Blob(['%PDF-1.4\n% QA deployment illustrative document\n%%EOF'],{type:'application/pdf'}),'qa-minh-hoa.pdf');
- const documentId=JSON.parse((await call(`/api/lots/${encodeURIComponent(id)}/documents`,'POST',form,201)).text).id;
- const download=await call(`/api/documents/${encodeURIComponent(documentId)}`);assert.match(download.text,/^%PDF/);
- await call(`/api/documents/${encodeURIComponent(documentId)}/verify`,'POST',{});
- await call(`/api/lots/${encodeURIComponent(id)}/qc`,'POST',{moisture:5,sensory:true,contaminants:true,note:'Kết quả kiểm thử minh họa, không phải chứng nhận.'},201);
- await call(`/api/lots/${encodeURIComponent(id)}/decision`,'POST',{decision:'RELEASED',reason:'Phê duyệt dữ liệu kiểm thử minh họa.'},201);
- const seeded=state.lots.find(l=>l.code==='LOT-001');
- const batchId=JSON.parse((await call('/api/blends','POST',{code:'QA-BLEND-'+crypto.randomUUID().slice(0,8).toUpperCase(),name:'Mẻ QA minh họa triển khai',produced_on:'2026-11-06',note:'Kiểm thử triển khai',inputs:[{lot_id:id,weight:2},{lot_id:seeded.id,weight:3}]},201)).text).id;
- state=JSON.parse((await call('/api/state')).text);assert.equal(state.lots.find(l=>l.id===id).available_grams,8000);assert.equal(state.inputs.filter(i=>i.batch_id===batchId).length,2);assert.ok(state.audit.some(a=>a.entity_id===id));
+ for(const path of ['/','/about','/solution','/login']){
+  const {text}=await call(path);assert.match(text,/<html[^>]+lang="vi"/);assert.doesNotMatch(text,/href="\/demo"|minh h\u1ecda|MINH H\u1eccA|Tr\u1ea3i nghi\u1ec7m demo/);
+ }
+ const redirect=await call('/demo','GET',undefined,307);assert.equal(new URL(redirect.response.headers.get('location'),base).pathname,'/login');
+ await call('/api/state','GET',undefined,401);await call('/api/session','POST',{role:'ADMIN'},404);
+ const suffix=crypto.randomUUID().slice(0,8),email='production-'+suffix+'@example.test',password='Production-QA-'+crypto.randomUUID();
+ const session=await call('/api/auth/register','POST',{name:'Production QA',organization:'Production verification '+suffix,email,password},201);
+ const sessionHeader=session.response.headers.get('set-cookie')??'';assert.ok(/HttpOnly/i.test(sessionHeader),'Session cookie must be HttpOnly');assert.ok(/SameSite=Strict/i.test(sessionHeader),'Session cookie must use strict same-site policy');if(base.protocol==='https:')assert.ok(/Secure/i.test(sessionHeader),'HTTPS session cookie must be Secure');
+ let state=JSON.parse((await call('/api/state')).text);assert.equal(state.user.is_demo,0);assert.equal(state.user.role,'ADMIN');assert.equal(state.lots.length,0);assert.equal(state.batches.length,0);
+ await call('/api/session','POST',{role:'QC'},404);
+ const ids=[],codes=[];
+ for(let i=0;i<2;i++){
+  const code='QA-'+suffix.toUpperCase()+'-'+i;codes.push(code);
+  const input={code,tea_type:'QA green tea',supplier:'QA verification supplier',origin:'QA verification origin',received_at:'2026-11-06',weight:10};
+  const id=JSON.parse((await call('/api/lots','POST',input,201)).text).id;ids.push(id);
+  await call('/api/lots/'+id+'/start-control','POST',{},201);
+  const started=JSON.parse((await call('/api/state')).text),lot=started.lots.find(l=>l.id===id);
+  assert.equal(lot.qc_status,'PENDING');assert.equal(lot.release_status,'NOT_READY');assert.equal(lot.available_grams,10000);assert.ok(started.audit.some(a=>a.entity_id===id&&a.action==='START_CONTROL'));
+  await call('/api/lots/'+id+'/start-control','POST',{},409);
+  await call('/api/lots/'+id+'/decision','POST',{decision:'RELEASED',reason:'Verify required document gate'},409);
+  const form=new FormData();form.set('document_type','SOURCE');form.set('file',new Blob(['%PDF-1.4\n% QA deployment verification only\n%%EOF'],{type:'application/pdf'}),'qa-verification.pdf');
+  const documentId=JSON.parse((await call('/api/lots/'+id+'/documents','POST',form,201)).text).id;
+  assert.match((await call('/api/documents/'+documentId)).text,/^%PDF/);
+  await call('/api/documents/'+documentId+'/verify','POST',{});
+  await call('/api/lots/'+id+'/qc','POST',{moisture:5,sensory:true,contaminants:true,note:'Deployment verification only'},201);
+  await call('/api/lots/'+id+'/decision','POST',{decision:'RELEASED',reason:'Deployment verification only'},201);
+ }
+ const batch=JSON.parse((await call('/api/blends','POST',{code:'QA-BLEND-'+suffix.toUpperCase(),name:'QA verification batch',produced_on:'2026-11-06',inputs:[{lot_id:ids[0],weight:2},{lot_id:ids[1],weight:3}]},201)).text);
+ state=JSON.parse((await call('/api/state')).text);assert.equal(state.lots.length,2);assert.equal(state.lots.find(l=>l.id===ids[0]).available_grams,8000);assert.equal(state.lots.find(l=>l.id===ids[1]).available_grams,7000);assert.equal(state.inputs.filter(i=>i.batch_id===batch.id).length,2);
+ const share=JSON.parse((await call('/api/trace-shares','POST',{entity_type:'batch',entity_id:batch.id})).text);
+ const shareURL=new URL(share.url,base);assert.equal(shareURL.origin,base.origin);const token=shareURL.pathname.split('/').at(-1);
+ const trace=JSON.parse((await call('/api/public-trace/'+encodeURIComponent(token))).text);assert.equal(trace.code,'QA-BLEND-'+suffix.toUpperCase());assert.deepEqual(trace.inputs.map(l=>l.code).sort(),codes.sort());assert.ok(!trace.is_demo);
+ const qrURL=new URL(share.qr_url,base);assert.equal(qrURL.origin,base.origin);const qr=await call(qrURL.pathname);assert.match(qr.response.headers.get('content-type'),/image\/svg\+xml/);assert.match(qr.text,/<svg/);
+ await call('/api/trace-shares/'+share.id,'DELETE');await call('/api/public-trace/'+encodeURIComponent(token),'GET',undefined,404);
  await call('/api/session','DELETE');await call('/api/state','GET',undefined,401);
- return {checks,origin:base.origin,result:'passed',scope:'owner-private HTTPS, SSR, session, single-lot control start/audit/duplicate guard, D1/R2, gate, multi-input blend, stock and trace evidence; isolated illustrative demo data'};
+ await call('/api/auth/login','POST',{email,password});assert.equal(JSON.parse((await call('/api/state')).text).user.is_demo,0);
+ await call('/api/session','DELETE');await call('/api/state','GET',undefined,401);
+ return {checks,origin:base.origin,result:'passed',scope:'production real-account registration/login, empty organization, public SSR, disabled demo session, two-lot control/upload/QC/release, inventory, blend, public trace/QR/revocation'};
 }
 
 async function hiddenInput(){

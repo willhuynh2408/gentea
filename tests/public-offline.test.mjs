@@ -188,17 +188,21 @@ test('service worker refuses private SSR masquerading as editor and refuses priv
  }
 });
 
-test('real public components render distinct About/Solution pages and three labelled illustrative previews',()=>{
+test('production public pages render three meaningful workflow panels and real account CTAs',()=>{
  const loader=componentLoader();const pages=loader.load('components/public-pages.tsx');const marketing=loader.load('components/marketing.tsx');
  const render=Component=>renderToStaticMarkup(React.createElement(Component));
  const about=render(pages.AboutPage),solution=render(pages.SolutionPage),home=render(marketing.Marketing);
  assert.notEqual(about,solution);assert.match(about,/aria-current="page" href="\/about"/);assert.match(solution,/aria-current="page" href="\/solution"/);
  for(const html of [home,solution]){
   assert.match(html,/href="\/about"/);assert.match(html,/href="\/solution"/);assert.match(html,/id="product-preview"/);
-  assert.equal((html.match(/<figure/g)||[]).length,3);assert.equal((html.match(/role="img" aria-label="[^"]*giao diện minh họa/g)||[]).length,3);
+  assert.equal((html.match(/<figure/g)||[]).length,3);assert.equal((html.match(/role="img" aria-label="[^"]*quy trình quản lý lô trà/g)||[]).length,3);
+  for(const label of ['Tổng quan vận hành','Release Gate','Truy xuất nguồn gốc','Theo dõi lô','Kiểm tra QC','Phê duyệt','Nguồn cung','Phối trộn'])assert.ok(html.includes(label));
  }
- const login=render(marketing.Login);assert.equal((login.match(/type="radio"/g)||[]).length,3);
- for(const role of ['ADMIN','QC','OPERATOR'])assert.match(login,new RegExp(`value="${role}"`));
+ for(const html of [home,about,solution]){
+  assert.match(html,/href="\/login"/);
+  assert.doesNotMatch(html,/href="\/demo"|minh họa|MINH HỌA|LOT-001|LOT-002|BATCH-01|>24<|>18</);
+ }
+ assert.equal(marketing.Login,undefined);
 });
 
 test('real public QR component renders returned image/download URLs and token pages start with loading status',()=>{
@@ -209,5 +213,6 @@ test('real public QR component renders returned image/download URLs and token pa
  for(const Component of [pages.PublicTrace,pages.SupplierPortal]){
   const page=renderToStaticMarkup(React.createElement(Component,{token:'example-token'}));
   assert.match(page,/role="status"/);assert.match(page,/Đang tải thông tin/);assert.match(page,/id="public-main"/);
+  assert.match(page,/href="\/login"/);assert.doesNotMatch(page,/href="\/demo"|minh họa/);
  }
 });

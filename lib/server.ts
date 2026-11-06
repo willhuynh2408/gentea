@@ -6,14 +6,14 @@ const uid=()=>crypto.randomUUID();
 export const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const hash=async(s:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).map(b=>b.toString(16).padStart(2,'0')).join('');
 export const statement=(db:D1Database,sql:string,...values:unknown[])=>db.prepare(sql).bind(...values);
-export async function currentUser(db:D1Database,request:Request):Promise<User|null>{
+export async function currentUser(db:D1Database,request:Request,allowTestData=false):Promise<User|null>{
   const token=request.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('giu_session='))?.slice(12);
   if(!token)return null;
   const user=await statement(db,`SELECT u.id,u.name,u.role,u.roles_json,u.active,u.organization_id,u.email,o.name organization_name,o.is_demo FROM sessions s JOIN users u ON u.id=s.user_id JOIN organizations o ON o.id=u.organization_id WHERE s.id=? AND s.expires_at>? AND u.active=1`,await hash(token),new Date().toISOString()).first<User&{roles_json:string}>();
-  if(!user)return null;let roles:Role[]=[];try{roles=JSON.parse(user.roles_json);}catch{}const {roles_json,...safe}=user;void roles_json;return {...safe,roles:roles.length?roles:[user.role]};
+  if(!user||user.is_demo&&!allowTestData)return null;let roles:Role[]=[];try{roles=JSON.parse(user.roles_json);}catch{}const {roles_json,...safe}=user;void roles_json;return {...safe,roles:roles.length?roles:[user.role]};
 }
-export async function requireUser(db:D1Database,r:Request,roles?:Role[]){
-  const user=await currentUser(db,r);if(!user)throw new ApiError(401,'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+export async function requireUser(db:D1Database,r:Request,roles?:Role[],allowTestData=false){
+  const user=await currentUser(db,r,allowTestData);if(!user)throw new ApiError(401,'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
   if(roles&&!hasRole(user,roles))throw new ApiError(403,'Vai trò hiện tại không có quyền thực hiện thao tác này.');return user;
 }
 export function checkOrigin(r:Request){if(r.headers.get('origin')!==new URL(r.url).origin)throw new ApiError(403,'Yêu cầu không hợp lệ. Vui lòng tải lại trang.');}
@@ -39,9 +39,10 @@ export function mutationGuard(db:D1Database,u:User,roles:Role[]){return statemen
 export async function getPolicy(db:D1Database,org:string):Promise<Policy>{const row=await statement(db,'SELECT * FROM organization_settings WHERE organization_id=?',org).first<OrganizationSettingsRow>();return row?{moisture_max:row.moisture_max,required_document_types:JSON.parse(row.required_document_types),criteria:JSON.parse(row.criteria),version:row.version}:defaultPolicy;}
 export async function getLot(db:D1Database,u:User,id:string){const l=await statement(db,'SELECT * FROM lots WHERE id=? AND organization_id=?',id,u.organization_id).first<Lot>();if(!l)throw new ApiError(404,'Không tìm thấy lô trà trong tổ chức của bạn.');return l;}
 
-export async function openDemo(db:D1Database,r:Request){
+export async function openDemo(db:D1Database,r:Request,allowTestData=false){
+  if(!allowTestData)throw new ApiError(404,'Không tìm thấy thao tác yêu cầu.');
   const b=await body(r);if(b.role!==undefined&&!isRole(b.role))throw new ApiError(400,'Vai trò demo không hợp lệ.');const role:Role=b.role??'ADMIN';
-  const old=await currentUser(db,r);if(old&&!old.is_demo)throw new ApiError(403,'Không thể đổi vai trò của tài khoản nhân sự qua chế độ demo.');let org=old?.organization_id;
+  const old=await currentUser(db,r,true);if(old&&!old.is_demo)throw new ApiError(403,'Không thể đổi vai trò của tài khoản nhân sự qua chế độ demo.');let org=old?.organization_id;
   if(!org){org=uid();await seedDemo(db,org);}
   const user=await statement(db,'SELECT * FROM users WHERE organization_id=? AND role=?',org,role).first<User>();
   if(!user)throw new ApiError(500,'Không thể mở không gian minh họa.');

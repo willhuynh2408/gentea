@@ -107,8 +107,9 @@ export async function handleIntegrations(db:D1Database,u:User,r:Request,parts:st
  if(section==='outbox'&&id&&action==='deliver'&&parts.length===4&&r.method==='POST')return json(await deliver(db,u,id));
  throw new ApiError(404,'Không tìm thấy chức năng tích hợp.');
 }
-export async function handleIntegrationPublic(db:D1Database,r:Request,parts:string[]):Promise<Response|null>{
+export async function handleIntegrationPublic(db:D1Database,r:Request,parts:string[],allowTestData=false):Promise<Response|null>{
  if(parts[0]!=='integration'||parts[1]!=='v1')return null;const actor=await authenticate(db,r);
+ if(actor.user.is_demo&&!allowTestData)throw new ApiError(401,'Khóa API không hợp lệ.');
  if(parts.length===3&&parts[2]==='export'&&r.method==='GET')return json(await integrationSnapshot(db,actor.user));
  if(parts.length===3&&parts[2]==='lots'&&r.method==='POST'){const b=await readBody(r);return json(await importLots(db,actor,b),b.dry_run?200:201);}
  throw new ApiError(404,'Không tìm thấy API tích hợp v1.');

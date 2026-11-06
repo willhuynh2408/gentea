@@ -1,6 +1,6 @@
 # GIỮ LÔ — bằng chứng xuất bản
 
-Đợt cập nhật `flow.md` đã được native Sites xác nhận thành công ngày 06/11/2026, giữ nguyên URL/quyền riêng tư và đạt 22 kiểm tra hosted. Source đầu của đợt: `80afa49289bbadaa12418cfaffdda702b26885a8`, deployment `appgdep_6aed55555fc48191ab3085d33381f65c`. Xem `FLOW-REPORT.md`; bảng bên dưới vẫn ghi lần xuất bản đầu tiên của toàn dự án.
+Đợt cập nhật `flow.md` đã được native Sites xác nhận thành công ngày 06/11/2026, giữ nguyên URL/quyền riêng tư và đạt 22 kiểm tra hosted. Source đầu của đợt: `80afa49289bbadaa12418cfaffdda702b26885a8`, deployment `appgdep_6aed55555fc48191ab3085d33381f65c`. Bảng bên dưới ghi lần xuất bản đầu tiên của toàn dự án. Bản dọn production/tài khoản thật mới nhất vẫn ở local, chưa xuất bản; xem [COMPLETION-PLAN.md](COMPLETION-PLAN.md).
 
 Ngày: **06/11/2026**, múi giờ Asia/Bangkok.
 
@@ -23,7 +23,7 @@ Kho nguồn được đồng bộ qua helper chính thức Sites, cùng Site ID;
 
 ## Kiểm thử trên bản hosted
 
-`tests/hosted.integration.mjs` chạy đạt **19/19 yêu cầu HTTPS**, với token truy cập Site truyền qua stdin ẩn và chỉ gửi đến đúng origin của Site. Test dùng một tổ chức demo minh họa riêng.
+Phiên bản trước của `tests/hosted.integration.mjs` chạy đạt **19/19 yêu cầu HTTPS**, với token truy cập Site truyền qua stdin ẩn và chỉ gửi đến đúng origin của Site. Lần kiểm tra lịch sử này dùng một tổ chức demo riêng. Script hiện tại đã chuyển sang tài khoản thật và cần chạy lại sau khi xuất bản bản dọn production.
 
 Đã xác minh: 5 trang SSR; API chưa có phiên trả 401; cookie phiên có HttpOnly, SameSite=Strict và Secure; D1 tạo/đọc dữ liệu; R2 upload/download hồ sơ; từ chối phê duyệt khi thiếu hồ sơ; xác minh hồ sơ, QC và phê duyệt; mẻ hai lô trừ đúng tồn kho, giữ đầu vào và audit; đăng xuất chặn truy cập lại.
 
@@ -31,7 +31,7 @@ Các tài liệu closeout và smoke test được đồng bộ trong phiên bả
 
 ## Còn chưa xác minh
 
-- Visual/mobile/keyboard thật: browser access host và native Computer Use pipe không hoạt động; xem 22 ca trong `BROWSER-QA.md`.
+- Visual/mobile/keyboard thật: browser access host không hoạt động; lần thử native gần nhất bị dừng bằng Escape. Xem 25 ca trong [BROWSER-QA.md](BROWSER-QA.md).
 - ERP khách hàng: người dùng xác nhận chưa có endpoint thử nghiệm. Adapter API/import/export/outbox đã kiểm thử, chưa có kết nối ERP thực.
 
 Không coi kết quả native deployment hay HTTP smoke là bằng chứng thay cho hai mục này.

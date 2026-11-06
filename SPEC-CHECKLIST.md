@@ -4,7 +4,7 @@ Cập nhật 06/11/2026. Nguồn: `features.md` và `design.md`. `[x]` nghĩa l�
 
 ## Luồng chính và P0
 
-- [x] Website giới thiệu, About, Solution, Demo, đăng nhập; ba hình xem trước Dashboard/Gate/Traceability có nhãn minh họa và mô tả.
+- [x] Website giới thiệu, About, Solution, đăng nhập; ba hình xem trước Dashboard/Gate/Traceability giữ mô tả quy trình, không hiển thị số liệu giả. `/demo` chuyển về đăng nhập.
 - [x] Đăng ký tổ chức trống, đăng nhập lại, đăng xuất, thay mật khẩu và hủy phiên cũ; demo tách khỏi dữ liệu thật.
 - [x] Dashboard: bốn KPI, phân bố trạng thái, danh sách cần xử lý, ngày nhập, hoạt động gần đây và liên kết hành động từ dữ liệu server.
 - [x] Danh sách lô: tìm mã, lọc trà/nguồn/trạng thái/ngày, sắp xếp, phân trang, CSV và mở hồ sơ từ dòng.
@@ -46,7 +46,7 @@ Cập nhật 06/11/2026. Nguồn: `features.md` và `design.md`. `[x]` nghĩa l�
 - [x] Màu xanh trà/trắng kem, Be Vietnam Pro và font dự phòng; icon/nhãn chữ cho trạng thái, card/form/table chung.
 - [x] Sidebar 248px, topbar, breadcrumb, tài khoản/thông báo; drawer mobile, bảng cuộn, KPI responsive, focus/skip link, modal native và trạng thái loading/lỗi/trống/toast.
 - [x] TypeScript strict, kiểm tra phía server, cô lập tổ chức, file riêng tư, transaction và database constraints. D1/R2 được dùng thay kiến trúc Supabase gợi ý.
-- [x] Luồng API xuyên suốt, quyền/tổ chức/CSRF, race/tồn kho, thu hồi duyệt và hồi quy được kiểm thử tự động; xem `TEST-REPORT.md`.
+- [x] Luồng API xuyên suốt, quyền/tổ chức/CSRF, race/tồn kho, thu hồi duyệt và hồi quy được kiểm thử tự động; xem [COMPLETION-PLAN.md](COMPLETION-PLAN.md).
 - [ ] Nghiệm thu visual/keyboard/mobile trên browser thật: công cụ báo `The browser access host is unavailable`. CSS và test SSR không thay thế bước này.
 - [ ] Xác minh với endpoint ERP thực của doanh nghiệp: người dùng xác nhận chưa có endpoint thử nghiệm; adapter được kiểm thử bằng mock, chưa gửi dữ liệu tới ERP thật.
 - [x] Xuất bản hosted: native Sites xác nhận thành công ngày 06/11/2026; giữ quyền riêng tư hiện có. 19 kiểm tra HTTP trên hosted đã đạt, gồm HTTPS/phiên/D1/R2/Gate/phối nhiều lô/tồn kho/truy xuất. Xem `DEPLOYMENT.md`.
@@ -59,5 +59,5 @@ Không triển khai blockchain, phòng kiểm nghiệm, chứng nhận pháp lý
 - [x] Quy trình tĩnh; nút toàn chiều ngang, modal chọn một lô và xác nhận gọi API có quyền/audit.
 - [x] Nhãn QC, phân trang 10/20/50/100 và tổng/khoảng dòng.
 - [x] Bốn palette đúng mã màu, TeaIcon chung trên các màn hình nguyên liệu.
-- [x] Test database/UI/handler, HTTP mới và hồi quy; review độc lập. Chi tiết tại `FLOW-REPORT.md`.
-- [x] Native Sites xác nhận bản flow đã xuất bản thành công; 22/22 kiểm tra hosted mới đạt. Xem `FLOW-REPORT.md`.
+- [x] Test database/UI/handler, HTTP mới và hồi quy; review độc lập. Bằng chứng gần nhất tại [COMPLETION-PLAN.md](COMPLETION-PLAN.md).
+- [x] Native Sites xác nhận bản flow đã xuất bản thành công; 22/22 kiểm tra hosted đạt. Xem [DEPLOYMENT.md](DEPLOYMENT.md); bản dọn production tiếp theo chưa xuất bản.
