@@ -9,3 +9,5 @@ Tea leaf palettes: Oolong #8A6A37 on #F8EED9; Shan Tuyet #698278 on #F0F3F0; bla
 The five workflow steps are static content. The card ends with a full-width Bắt đầu kiểm soát action and right-aligned alert icon. Confirmation selects a single active lot, explains rechecking when relevant, and requires explicit Hủy/Xác nhận. Native app records via API, never pretends to approve quality.
 
 Canvas is a labelled illustrative design reference; actual data and API behavior live in the application. Use mobile wrapping, horizontal data-table scrolling, accessible labels/focus and touch targets.
+
+Latest button correction: center the Bắt đầu kiểm soát label independently across the full button width, with ArrowRight pinned to the right. This supersedes the earlier alert-icon instruction for this button only; blocked status keeps CircleAlert.

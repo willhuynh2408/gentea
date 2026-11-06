@@ -18,25 +18,25 @@
         "app/flow.css"
       ],
       "fingerprints": {
-        ".superdesign/design-system.md": "0956fcd215a9667e519f41743efd39c7fca19523de355e48469511f8eade3ced",
+        ".superdesign/design-system.md": "9e1391e7261bc58985e012dbd377851698c89786b2bdc26278b4681efef498d5",
         ".superdesign/init/theme.md": "eef416b76ed89bd4cd0151ad5fea043a24c9baa95e7fc70ec2f32f2509fc16d9",
         "components/application.tsx": "47e32f7e533d5b13e3623dc3625aa99d19deeee7f3f6dec779ab4a427c35546b",
-        "components/dashboard.tsx": "7fbf4ddacfa0eedfe1652fc00a676c1fa3cd78b4a3b92feb407d4e11b70805bf",
+        "components/dashboard.tsx": "ee225933fd8d2dd21e063d0c3d2a8df26758d4f5bf3ff2f06168462af5928f12",
         "components/lots.tsx": "5eef03d88e756172a510d16fc9139d2d778c20886bd31b2c78792adb3e70c1a6",
         "components/ui.tsx": "d79f6dace599674dd4d7d5dde4ddbac6642a851c4c38154ba992ef982be385b8",
         "components/tea-icon.tsx": "58034ccf48249a98edaf5972ffcdbecb87623643249fd1399fe962bafffcdf5e",
         "lib/tea-palette.ts": "ec30777dfb1e3a8527ad2c6a9b76af510ffc09cd83e687424a745a4983cb28ca",
-        "app/flow.css": "956e916f770c1d70e5e5cec3359e889f91ec3130d71816327bc4434180bd7f71"
+        "app/flow.css": "e8ae75659753efcb723d7dace32e2223c7c5cca73f24d53f3a175ae9b4329724"
       },
       "components": [],
       "drafts": {
         "ee7b452e-9071-4624-be76-1af6f5995d21": {
           "title": "Giu Lo - Tea Operations Dashboard",
           "visualDirection": "flow.md flat badges, iconless KPI and single-lot control",
-          "currentVersion": 2
+          "currentVersion": 3
         }
       },
-      "updatedAt": "2026-11-06T04:25:09.510Z"
+      "updatedAt": "2026-11-06T04:42:45.160Z"
     }
   }
 }

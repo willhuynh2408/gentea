@@ -1,5 +1,7 @@
 # Đối chiếu điều chỉnh flow.md
 
+Cập nhật nút theo yêu cầu tiếp theo: chữ “Bắt đầu kiểm soát” căn giữa theo toàn bộ chiều rộng; icon đổi thành ArrowRight, cố định bên phải. Modal và nghiệp vụ API giữ nguyên. 5 test UI, scoped lint, strict typecheck và build đều đạt cho chỉnh sửa này.
+
 Ngày 06/11/2026. Tài liệu nguồn: [flow.md](flow.md). Người dùng đã xác nhận nút bắt đầu áp dụng cho **một lô được chọn**.
 
 | Mục | Thay đổi đã thực hiện |
