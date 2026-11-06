@@ -32,4 +32,6 @@ Bản tham chiếu Superdesign cùng draft đã lên phiên bản 2: https://sup
 
 Quyết định UX và nguồn Mobbin/shadcn/Baymard: [ghi chú thiết kế](docs/superpowers/specs/2026-11-06-flow-design.md). Không tuyên bố các nguồn này đã user-test sản phẩm GIỮ LÔ. Visual/mobile/keyboard thực tế vẫn chưa được nghiệm thu vì công cụ browser không kết nối; kịch bản cần chạy nằm trong `BROWSER-QA.md`.
 
-Đang chuẩn bị xuất bản bản điều chỉnh lên cùng Site với quyền riêng tư hiện có. Chỉ ghi nhận hoàn tất khi native Sites xác nhận thành công và smoke test hosted mới đạt.
+Bản điều chỉnh đã được native Sites xác nhận **succeeded** tại https://giu-lo-gentea-2026.fernymallard.chatgpt.site và đạt **22/22 kiểm tra hosted**, gồm bắt đầu QC một lô, audit, từ chối trùng lệnh, R2, QC/phê duyệt và phối nhiều lô. Quyền riêng tư của Site được giữ nguyên.
+
+Bằng chứng lần xuất bản flow đầu tiên: source `80afa49289bbadaa12418cfaffdda702b26885a8`, deployment `appgdep_6aed55555fc48191ab3085d33381f65c`. Sau kiểm tra hosted, nhãn sự kiện hiển thị được Việt hóa thành “Bắt đầu kiểm soát” trong Dashboard/lịch sử/báo cáo/CSV; mã máy trong database không đổi và tìm kiếm lịch sử nhận cả nhãn lẫn mã. Bản nguồn tiếp theo đồng bộ các tài liệu kết quả và chỉnh sửa câu chữ này, giữ nguyên nghiệp vụ API đã kiểm thử.

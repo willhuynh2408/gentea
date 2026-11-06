@@ -60,4 +60,4 @@ Không triển khai blockchain, phòng kiểm nghiệm, chứng nhận pháp lý
 - [x] Nhãn QC, phân trang 10/20/50/100 và tổng/khoảng dòng.
 - [x] Bốn palette đúng mã màu, TeaIcon chung trên các màn hình nguyên liệu.
 - [x] Test database/UI/handler, HTTP mới và hồi quy; review độc lập. Chi tiết tại `FLOW-REPORT.md`.
-- [ ] Xác nhận cập nhật hosted và smoke test mới; ghi sau kết quả native Sites.
+- [x] Native Sites xác nhận bản flow đã xuất bản thành công; 22/22 kiểm tra hosted mới đạt. Xem `FLOW-REPORT.md`.

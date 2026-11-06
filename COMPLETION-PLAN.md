@@ -59,3 +59,5 @@ E4 completion: native Sites confirmed the first publication succeeded at `https:
 ## Follow-up flow.md — 06/11/2026
 
 User requested the supplied flow.md adjustments and confirmed start control for one selected lot. Implementation and review are recorded in `FLOW-REPORT.md` and `FLOW-REVIEW.md`; the active task plan is `docs/superpowers/plans/2026-11-06-flow.md`. Current checkpoint: 71 tests,24 new/373 core HTTP checks,25SSR routes, strict typing/lint/build and local migration0005 complete. Publishing the updated source continues under the existing authorization, with audience preserved.
+
+Flow publication confirmed: native deployment `appgdep_6aed55555fc48191ab3085d33381f65c` succeeded and 22 hosted checks passed. The follow-up publication includes the verified report and Vietnamese audit display labels; database machine codes and business behavior remain unchanged.

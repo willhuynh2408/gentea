@@ -1,5 +1,7 @@
 # GIỮ LÔ — bằng chứng xuất bản
 
+Đợt cập nhật `flow.md` đã được native Sites xác nhận thành công ngày 06/11/2026, giữ nguyên URL/quyền riêng tư và đạt 22 kiểm tra hosted. Source đầu của đợt: `80afa49289bbadaa12418cfaffdda702b26885a8`, deployment `appgdep_6aed55555fc48191ab3085d33381f65c`. Xem `FLOW-REPORT.md`; bảng bên dưới vẫn ghi lần xuất bản đầu tiên của toàn dự án.
+
 Ngày: **06/11/2026**, múi giờ Asia/Bangkok.
 
 - URL: **https://giu-lo-gentea-2026.fernymallard.chatgpt.site**

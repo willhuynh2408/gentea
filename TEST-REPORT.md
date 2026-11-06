@@ -1,5 +1,7 @@
 # Báo cáo kiểm thử GIỮ LÔ
 
+Đợt điều chỉnh mới nhất theo `flow.md`: **71 test unit/DB/UI, 24 kiểm tra HTTP start-control, 373 hồi quy nghiệp vụ, 25 route SSR và 22 kiểm tra hosted đạt**. Typecheck đạt; lint 0 lỗi, còn 1 cảnh báo font có sẵn; build cuối đạt. Review không còn phát hiện mở. Chi tiết: [FLOW-REPORT.md](FLOW-REPORT.md). Các bảng dưới lưu cả bằng chứng của phiên bản nền trước đợt chỉnh flow; không coi test SSR là visual QA.
+
 Cập nhật **06/11/2026**, đối chiếu `features.md`, `design.md` và `COMPLETION-PLAN.md`.
 
 ## Kết quả
