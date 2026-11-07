@@ -1,3 +1,4 @@
+import type {Database} from './storage';
 import type {User,Batch,BlendInput} from './types';
 import {hasRole} from './types';
 import {ApiError,body,json,str,grams,statement,getLot} from './server';
@@ -7,8 +8,8 @@ export type BlendRevision={id:string;organization_id:string;batch_id:string;revi
 export type ProductionStage={id:string;batch_id:string;stage:string;note:string;created_by:string;created_at:string};
 export type FinishedLot={id:string;batch_id:string;batch_revision:number;code:string;name:string;grams:number;notes:string;created_by:string;created_at:string};
 const requireOperator=(u:User)=>{if(!hasRole(u,['ADMIN','OPERATOR']))throw new ApiError(403,'Chỉ Admin hoặc nhân viên vận hành được thực hiện thao tác này.');};
-async function batch(db:D1Database,u:User,id:string){const b=await statement(db,'SELECT * FROM blend_batches WHERE id=? AND organization_id=?',id,u.organization_id).first<Batch>();if(!b)throw new ApiError(404,'Không tìm thấy mẻ trong tổ chức của bạn.');return b;}
-export async function effectiveBlendData(db:D1Database,organizationId:string){
+async function batch(db:Database,u:User,id:string){const b=await statement(db,'SELECT * FROM blend_batches WHERE id=? AND organization_id=?',id,u.organization_id).first<Batch>();if(!b)throw new ApiError(404,'Không tìm thấy mẻ trong tổ chức của bạn.');return b;}
+export async function effectiveBlendData(db:Database,organizationId:string){
  const results=await db.batch([
   statement(db,`SELECT b.*,COALESCE(r.revision,0) revision,COALESCE(r.name,b.name) effective_name,COALESCE(r.total_grams,b.total_grams) effective_total_grams FROM blend_batches b LEFT JOIN blend_revisions r ON r.batch_id=b.id AND r.revision=(SELECT max(r2.revision) FROM blend_revisions r2 WHERE r2.batch_id=b.id) WHERE b.organization_id=? ORDER BY b.created_at DESC,b.rowid DESC`,organizationId),
   statement(db,`SELECT c.*,COALESCE((SELECT r.created_at FROM blend_revisions r WHERE r.batch_id=c.batch_id ORDER BY r.revision DESC LIMIT 1),(SELECT i.created_at FROM blend_inputs i WHERE i.batch_id=c.batch_id AND i.lot_id=c.lot_id)) created_at FROM operation_current_inputs c JOIN blend_batches b ON b.id=c.batch_id WHERE c.organization_id=? ORDER BY b.created_at,c.lot_id`,organizationId),
@@ -17,7 +18,7 @@ export async function effectiveBlendData(db:D1Database,organizationId:string){
  ]);
  return {batches:(results[0].results as (Batch&{revision:number;effective_name:string;effective_total_grams:number})[]).map(b=>({...b,original_name:b.name,original_total_grams:b.total_grams,name:b.effective_name,total_grams:b.effective_total_grams})),inputs:(results[1].results as (BlendInput&{organization_id:string})[]).map(i=>({...i,id:`${i.batch_id}:${i.lot_id}`})),original_batches:results[2].results as Batch[],original_inputs:results[3].results as BlendInput[]};
 }
-export async function operationsState(db:D1Database,u:User){const results=await db.batch([
+export async function operationsState(db:Database,u:User){const results=await db.batch([
  statement(db,`SELECT l.*,e.reason archive_reason,e.created_at archived_at FROM lots l JOIN operation_archived_lots a ON a.lot_id=l.id JOIN lot_lifecycle_events e ON e.lot_id=l.id AND e.rowid=(SELECT max(e2.rowid) FROM lot_lifecycle_events e2 WHERE e2.lot_id=l.id) WHERE l.organization_id=? ORDER BY e.rowid DESC`,u.organization_id),
  statement(db,'SELECT * FROM blend_revisions WHERE organization_id=? ORDER BY batch_id,revision DESC',u.organization_id),
  statement(db,'SELECT * FROM production_stages WHERE organization_id=? ORDER BY rowid',u.organization_id),
@@ -27,7 +28,7 @@ export async function operationsState(db:D1Database,u:User){const results=await 
  statement(db,'SELECT * FROM blend_inputs WHERE organization_id=? ORDER BY rowid',u.organization_id),
  ]);return {archived_lots:results[0].results,revisions:results[1].results,stages:results[2].results,finished:results[3].results,lifecycle:results[4].results,original_batches:results[5].results,original_inputs:results[6].results};}
 
-async function adjust(db:D1Database,u:User,id:string,b:{reason?:unknown;name?:unknown;expected_revision?:unknown;inputs?:unknown}){
+async function adjust(db:Database,u:User,id:string,b:{reason?:unknown;name?:unknown;expected_revision?:unknown;inputs?:unknown}){
  const original=await batch(db,u,id);const reason=str(b.reason,'Lý do điều chỉnh',2000),name=b.name===undefined?null:str(b.name,'Tên mẻ',200);
  if(typeof b.expected_revision!=='number'||!Number.isSafeInteger(b.expected_revision)||b.expected_revision<0)throw new ApiError(400,'Phiên bản mẻ không hợp lệ. Vui lòng tải lại dữ liệu.');
  if(!Array.isArray(b.inputs)||!b.inputs.length||b.inputs.length>30)throw new ApiError(400,'Chọn từ 1 đến 30 lô đầu vào.');
@@ -42,7 +43,7 @@ async function adjust(db:D1Database,u:User,id:string,b:{reason?:unknown;name?:un
  const revision=b.expected_revision+1,rid=crypto.randomUUID();
  await statement(db,'INSERT INTO blend_revisions(id,organization_id,batch_id,revision,expected_revision,reason,name,inputs_json,total_grams,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)',rid,u.organization_id,id,revision,b.expected_revision,reason,name??prior?.name??original.name,JSON.stringify(inputs),inputs.reduce((s,i)=>s+i.grams,0),u.id).run();return {id,revision};
 }
-export async function handleOperations(db:D1Database,u:User,r:Request,parts:string[]):Promise<Response|null>{
+export async function handleOperations(db:Database,u:User,r:Request,parts:string[]):Promise<Response|null>{
  const [resource,id,action]=parts;
  if(resource==='operations'&&parts.length===1&&r.method==='GET')return json(await operationsState(db,u));
  const lifecycle=resource==='lots'&&!!id&&['archive','restore'].includes(action)&&parts.length===3;

@@ -1,3 +1,4 @@
+import type {Database} from './storage';
 import {ApiError,audit,body,date,getPolicy,getState,json,statement,str,mutationGuard} from './server';
 import {gate,hasRole,type User,type Role,type QCCriterion,type AppData,type Lot,type BlendInput,type Batch,type Audit} from './types';
 import {effectiveBlendData,operationsState,type FinishedLot,type ProductionStage,type BlendRevision} from './operations';
@@ -6,12 +7,12 @@ type SupplierRow={id:string;name:string;region:string;contact_information:string
 type MemberRow={id:string;name:string;email:string|null;role:Role;roles_json:string;active:number};
 
 function allow(u:User,roles:Role[]){if(!hasRole(u,roles))throw new ApiError(403,'Bạn không có quyền thực hiện thao tác này.');}
-export async function augmentedState(db:D1Database,u:User){
+export async function augmentedState(db:Database,u:User){
  const state=await getState(db,u) as unknown as AppData;const [effective,operations]=await Promise.all([effectiveBlendData(db,u.organization_id),operationsState(db,u)]);
  const archived=new Set((operations.archived_lots as Lot[]).map(l=>l.id));
  return {...state,...effective,...operations,lots:state.lots.map(l=>({...l,archived:archived.has(l.id)}))} as AppData&{finished:FinishedLot[];stages:ProductionStage[];revisions:BlendRevision[];archived_lots:Lot[];original_inputs:BlendInput[];original_batches:Batch[]};
 }
-export async function notifications(db:D1Database,u:User,state?:AppData){
+export async function notifications(db:Database,u:User,state?:AppData){
  const s=state??await augmentedState(db,u);const result:{id:string;title:string;body:string;href:string;entity_id:string;created_at:string;read:boolean}[]=[];
  for(const l of s.lots.filter(l=>!l.archived)){
   const failed=gate(l,s.documents,s.policy).filter(g=>!g.ok);const title=l.release_status==='BLOCKED'?'Lô đang bị chặn':failed.length?'Lô cần hoàn tất điều kiện':l.release_status!=='RELEASED'?'Lô sẵn sàng xét duyệt':null;
@@ -21,13 +22,13 @@ export async function notifications(db:D1Database,u:User,state?:AppData){
  for(const i of intakes.results)result.push({id:'intake:'+i.id,title:`${i.code} · Đề nghị tiếp nhận từ nhà cung cấp`,body:'Đối chiếu thông tin trước khi tạo lô nguyên liệu.',href:'/suppliers',entity_id:i.id,created_at:i.created_at,read:false});
  const read=await statement(db,'SELECT notification_id FROM notification_reads WHERE organization_id=? AND user_id=?',u.organization_id,u.id).all<{notification_id:string}>();const ids=new Set(read.results.map(n=>n.notification_id));return result.sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,100).map(n=>({...n,read:ids.has(n.id)}));
 }
-async function supplierSave(db:D1Database,u:User,id:string|undefined,b:Payload){
+async function supplierSave(db:Database,u:User,id:string|undefined,b:Payload){
  allow(u,['ADMIN','OPERATOR']);const old=id?await statement(db,'SELECT * FROM suppliers WHERE id=? AND organization_id=?',id,u.organization_id).first<SupplierRow>():null;if(id&&!old)throw new ApiError(404,'Không tìm thấy nhà cung cấp.');
  const name=str(b.name??old?.name,'Tên nhà cung cấp',150),region=str(b.region??old?.region,'Vùng nguyên liệu',150),contact=typeof b.contact_information==='string'?b.contact_information.trim().slice(0,1000):old?.contact_information??'';
  const active=b.active===undefined?old?.active??1:b.active===true||b.active===1?1:b.active===false||b.active===0?0:null;if(active===null)throw new ApiError(400,'Trạng thái nhà cung cấp không hợp lệ.');const sid=id??crypto.randomUUID();
  await db.batch([mutationGuard(db,u,['ADMIN','OPERATOR']),old?statement(db,'UPDATE suppliers SET name=?,region=?,contact_information=?,active=? WHERE id=? AND organization_id=?',name,region,contact,active,sid,u.organization_id):statement(db,'INSERT INTO suppliers(id,organization_id,name,region,contact_information,active) VALUES (?,?,?,?,?,?)',sid,u.organization_id,name,region,contact,active),audit(db,u,'supplier',sid,old?'Cập nhật nhà cung cấp':'Tạo nhà cung cấp',old,{name,region,contact_information:contact,active})]);return {id:sid};
 }
-async function settingsSave(db:D1Database,u:User,b:Payload){
+async function settingsSave(db:Database,u:User,b:Payload){
  allow(u,['ADMIN']);const name=str(b.name,'Tên tổ chức',150),max=Number(b.moisture_max);
  if(typeof b.moisture_max==='boolean'||b.moisture_max==null||b.moisture_max===''||!Number.isFinite(max)||max<0||max>100)throw new ApiError(400,'Ngưỡng độ ẩm phải từ 0–100%.');
  if(!Array.isArray(b.required_document_types)||!b.required_document_types.length||b.required_document_types.length>15)throw new ApiError(400,'Chọn từ 1 đến 15 loại hồ sơ bắt buộc.');
@@ -39,13 +40,13 @@ async function settingsSave(db:D1Database,u:User,b:Payload){
   audit(db,u,'organization',u.organization_id,'Đổi cấu hình QC; yêu cầu kiểm tra và xét duyệt lại mọi lô',old,{name,moisture_max:max,required_document_types:docs,criteria}),
  ]);return {ok:true};
 }
-async function editUser(db:D1Database,u:User,id:string,b:Payload){
+async function editUser(db:Database,u:User,id:string,b:Payload){
  allow(u,['ADMIN']);const old=await statement(db,'SELECT id,name,email,role,roles_json,active FROM users WHERE id=? AND organization_id=?',id,u.organization_id).first<MemberRow>();if(!old)throw new ApiError(404,'Không tìm thấy nhân sự.');
  const name=str(b.name??old.name,'Họ tên',100);if(!Array.isArray(b.roles)||!b.roles.length||b.roles.some((r:unknown)=>!['ADMIN','QC','OPERATOR'].includes(String(r))))throw new ApiError(400,'Chọn ít nhất một vai trò hợp lệ.');const roles=[...new Set(b.roles)] as Role[];const active=b.active===undefined?old.active:b.active===true||b.active===1?1:b.active===false||b.active===0?0:null;if(active===null)throw new ApiError(400,'Trạng thái nhân sự không hợp lệ.');
  if(id===u.id&&(!active||!roles.includes('ADMIN')))throw new ApiError(409,'Không thể tự khóa hoặc gỡ quyền Admin của chính mình.');const role=roles.includes('ADMIN')?'ADMIN':roles.includes('QC')?'QC':'OPERATOR';
  await db.batch([mutationGuard(db,u,['ADMIN']),statement(db,'UPDATE users SET name=?,role=?,roles_json=?,active=? WHERE id=? AND organization_id=?',name,role,JSON.stringify(roles),active,id,u.organization_id),statement(db,'DELETE FROM sessions WHERE user_id=?',id),audit(db,u,'user',id,'Cập nhật vai trò hoặc khóa tài khoản',old,{name,roles,active})]);return {ok:true};
 }
-export async function reports(db:D1Database,u:User,url:URL){
+export async function reports(db:Database,u:User,url:URL){
  const from=url.searchParams.get('from')??'2000-01-01',to=url.searchParams.get('to')??new Date().toISOString().slice(0,10);date(from);date(to);if(from>to)throw new ApiError(400,'Ngày bắt đầu không được sau ngày kết thúc.');const s=await augmentedState(db,u),lots=s.lots.filter(l=>!l.archived&&l.received_at>=from&&l.received_at<=to),batches=s.batches.filter(b=>b.produced_on>=from&&b.produced_on<=to);
  const qcs=await statement(db,"SELECT date(created_at,'+7 hours') date,result,moisture FROM qc_checks WHERE organization_id=? AND date(created_at,'+7 hours') BETWEEN ? AND ? ORDER BY created_at",u.organization_id,from,to).all<{date:string;result:string;moisture:number}>();
  const counts=await statement(db,"SELECT sum(iif(action='BLOCKED_OPERATION',1,0)) blocked_attempts,count(DISTINCT actor_id) active_users FROM audit_logs WHERE organization_id=? AND date(created_at,'+7 hours') BETWEEN ? AND ?",u.organization_id,from,to).first<{blocked_attempts:number;active_users:number}>();
@@ -55,7 +56,7 @@ export async function reports(db:D1Database,u:User,url:URL){
  const usedInputs=s.inputs.filter(i=>batches.some(b=>b.id===i.batch_id));const usedLots=[...new Set(usedInputs.map(i=>i.lot_id))];const controlledLots=usedLots.filter(id=>usedInputs.filter(i=>i.lot_id===id).every(i=>s.decisions.some(d=>d.id===i.release_id&&d.decision==='RELEASED')));
  const names=[...new Set(lots.map(l=>l.supplier))];return {summary:{lots:lots.length,released,blocked,pending:lots.length-released-blocked,available_grams:lots.reduce((n,l)=>n+l.available_grams,0),blends:batches.length,input_grams:batches.reduce((n,b)=>n+b.total_grams,0),controlled_inputs_rate:fraction(controlledLots.length,usedLots.length),qc_pass_rate:fraction(qcs.results.filter(q=>q.result==='PASSED').length,qcs.results.length),documents_complete_rate:fraction(lots.filter(l=>gate(l,s.documents,s.policy)[1].ok).length,lots.length),traceability_rate:fraction(batches.filter(b=>s.inputs.some(i=>i.batch_id===b.id)).length,batches.length),blocked_attempts:counts?.blocked_attempts??0,active_users:counts?.active_users??0},quality_trend:[...daily.values()].map(d=>({...d,average_moisture:d.average_moisture/d.total})),suppliers:names.map(name=>({name,lots:lots.filter(l=>l.supplier===name).length,failed:lots.filter(l=>l.supplier===name&&l.qc_status==='FAILED').length,available_grams:lots.filter(l=>l.supplier===name).reduce((n,l)=>n+l.available_grams,0)})),activities,from,to};
 }
-export async function handleManagement(db:D1Database,u:User,r:Request,parts:string[]):Promise<Response|null>{
+export async function handleManagement(db:Database,u:User,r:Request,parts:string[]):Promise<Response|null>{
  const [resource,id,action]=parts;
  if(resource==='management'&&r.method==='GET'){
   const [supplierRows,settings,users,notices,intakes]=await Promise.all([statement(db,'SELECT * FROM suppliers WHERE organization_id=? ORDER BY active DESC,name',u.organization_id).all(),getPolicy(db,u.organization_id),statement(db,'SELECT id,name,email,role,roles_json,active FROM users WHERE organization_id=? ORDER BY name',u.organization_id).all<MemberRow>(),notifications(db,u),statement(db,'SELECT i.*,s.name supplier_name FROM supplier_intakes i JOIN suppliers s ON s.id=i.supplier_id WHERE i.organization_id=? ORDER BY i.rowid DESC LIMIT 200',u.organization_id).all()]);

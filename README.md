@@ -165,59 +165,67 @@ Màn hình Kết nối ERP/API hỗ trợ nhập CSV/JSON có kiểm tra trướ
 
 ## 7. Hướng dẫn kỹ thuật cơ bản
 
-Phần này dành cho đội CNTT hoặc đơn vị triển khai. Người dùng nghiệp vụ truy cập website bằng trình duyệt, không cần cài Node.js hay database trên máy cá nhân.
+Phần này dành cho đội CNTT hoặc đơn vị triển khai. Người dùng nghiệp vụ truy cập bằng trình duyệt, không cần cài database trên máy cá nhân.
 
 ### Kiến trúc
 
 | Thành phần | Công nghệ và trách nhiệm |
 |---|---|
-| Giao diện | React 19, TypeScript, Vinext/Next App Router; giao diện tiếng Việt |
-| Backend | Cloudflare Workers; xác thực phiên, phân quyền, kiểm tra nghiệp vụ và API |
-| Dữ liệu | Cloudflare D1 SQLite; dữ liệu theo tổ chức, tồn kho và lịch sử |
-| Hồ sơ | Cloudflare R2; tệp riêng tư được tải qua API có kiểm tra quyền |
-| Ngoại tuyến | IndexedDB và service worker; lưu bản nháp và tài nguyên trình nhập offline |
-| Triển khai hiện tại | Sites; cấu hình định danh và binding tại `.openai/hosting.json` |
+| Giao diện và API | Next.js, React 19, TypeScript; chạy trên Node.js/Vercel |
+| Dữ liệu | Turso/libSQL tương thích SQLite; giữ SQL trigger, tồn kho và lịch sử theo tổ chức |
+| Hồ sơ | Vercel Blob **private**; tải qua API đã kiểm tra tài khoản và tổ chức |
+| Ngoại tuyến | IndexedDB và service worker; chỉ lưu bản nháp theo tài khoản |
+| Kiểm thử | SQLite/libSQL thật ở local; kiểm tra Gate, transaction, quyền và migration |
 
-Khối lượng lưu bằng gram nguyên để tránh sai số khi tính tồn kho. Các thao tác tạo mẻ, ghi đầu vào, trừ tồn kho và audit được thực hiện trong cùng giao dịch. Mật khẩu được băm có salt; cookie phiên dùng HttpOnly, SameSite và Secure khi chạy HTTPS.
+Khối lượng lưu bằng gram nguyên. Tạo mẻ, ghi đầu vào, trừ tồn kho và audit nằm trong cùng transaction; giao dịch lỗi không để lại mẻ dở dang. Mật khẩu được băm có salt; cookie phiên dùng HttpOnly, SameSite và Secure trên HTTPS.
 
-### Yêu cầu môi trường phát triển
+### Cài đặt
 
-- Node.js **24** được khuyến nghị để chạy đồng nhất các kiểm thử dùng `node:sqlite`; `package.json` khai báo tối thiểu 22.13.0.
-- npm, Git và quyền cài dependency trong thư mục dự án.
-- Binding D1 `DB` và R2 `BUCKET` cho backend.
-- Trình duyệt có JavaScript; IndexedDB/service worker cần được hỗ trợ để dùng chức năng offline.
-
-Các lệnh dưới đây chạy từ thư mục chứa `package.json`. Ví dụ dùng PowerShell và `npm.cmd`; trên macOS/Linux dùng `npm`.
-
-### Cài đặt và khởi tạo local
-
-Cài đúng dependency theo lockfile:
+Yêu cầu Node.js **24**, npm và Git. Chạy các lệnh từ thư mục chứa `package.json`. Ví dụ dùng PowerShell; trên macOS/Linux thay `npm.cmd` bằng `npm`.
 
 ```powershell
 npm.cmd ci
+Copy-Item .env.example .env.local
 ```
 
-**Chỉ với database local mới, chưa áp dụng migration**, build và chạy lần lượt các tệp SQL:
+Điền ba giá trị phía server vào `.env.local`:
+
+| Biến | Mục đích |
+|---|---|
+| `TURSO_DATABASE_URL` | URL của database libSQL trên Turso |
+| `TURSO_AUTH_TOKEN` | Token đọc/ghi database |
+| `BLOB_READ_WRITE_TOKEN` | Token của Blob store **private** trên Vercel |
+
+Không thêm tiền tố `NEXT_PUBLIC_` vào các biến này. Không commit file môi trường có secret. Ứng dụng build được khi chưa có credentials; nghiệp vụ cần storage sẽ trả thông báo chưa cấu hình.
+
+### Khởi tạo schema và chạy ứng dụng
+
+Với database đích mới, chưa có dữ liệu vận hành:
 
 ```powershell
-npm.cmd run build
-Get-ChildItem drizzle/*.sql | Sort-Object Name | ForEach-Object {
-  node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file $_.FullName
-  if ($LASTEXITCODE -ne 0) { throw 'Migration failed; stop and inspect before continuing.' }
-}
-```
-
-Database local của checkout hiện tại đã được khởi tạo. Không chạy lại các migration đã áp dụng và không sửa migration cũ; thay đổi schema cần migration mới. Dữ liệu local nằm trong `.wrangler/state`, tách biệt với database hosted.
-
-Khởi động môi trường phát triển:
-
-```powershell
+npm.cmd run db:migrate
 npm.cmd run dev -- --hostname 127.0.0.1 --port 5173
 ```
 
-Mở **http://127.0.0.1:5173**, vào `/login` và tạo tổ chức riêng để kiểm tra.
+Lệnh migration lưu ledger/hash và chỉ áp dụng phần chưa có. Không sửa các tệp SQL đã được áp dụng. Mở **http://127.0.0.1:5173**, đăng nhập hoặc tạo tổ chức riêng.
 
-### Kiểm tra chất lượng mã nguồn
+Các lệnh ứng dụng chuẩn:
+
+```powershell
+npm.cmd run dev
+npm.cmd run build
+npm.cmd start
+```
+
+`dev` dùng cho phát triển; `build` tạo bản production trong `.next`; `start` chạy bản đã build. Dữ liệu SQLite và tài liệu của hệ thống cũ không tự được chuyển khi thay đổi biến môi trường.
+
+### Di chuyển dữ liệu hiện có
+
+Xem [DEPLOYMENT.md](DEPLOYMENT.md) để thực hiện preflight, sao chép database, chuyển hồ sơ, xác minh và cutover. Công cụ giữ rowid/thứ tự lịch sử, mật khẩu băm, quan hệ và số gram; không phát lại các side effect của trigger khi nhập dữ liệu cũ. Bản nguồn được mở chỉ đọc; database đích có dữ liệu sẽ bị từ chối thay vì ghi đè.
+
+Các công cụ đọc bản SQLite/export và các tệp cũ để di chuyển; ứng dụng đang chạy không còn phụ thuộc Cloudflare. Chưa thực hiện chuyển dữ liệu live vì tài khoản đích chưa được cấu hình.
+
+### Kiểm thử và triển khai
 
 ```powershell
 npm.cmd run lint
@@ -226,33 +234,19 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Kiểm tra bản build bằng Worker local:
+Có thể kiểm tra bản build local khi chưa cấu hình storage:
 
 ```powershell
-npm.cmd start -- --port 8788
+npm.cmd start -- --hostname 127.0.0.1 --port 8790
+# Trong terminal khác:
+node tests/next-runtime.integration.mjs
 ```
 
-Trong terminal khác:
+Kiểm thử nghiệp vụ HTTP chỉ chạy trên tổ chức QA trong môi trường đã được cho phép. Kết quả gần nhất và phần chưa nghiệm thu nằm trong [COMPLETION-PLAN.md](COMPLETION-PLAN.md); kịch bản giao diện tại [BROWSER-QA.md](BROWSER-QA.md).
 
-```powershell
-$env:TEST_BASE_URL='http://127.0.0.1:8788'
-node tests/production.integration.mjs
-node tests/routes.integration.mjs
-```
+Trên Vercel, chọn framework Next.js, dùng `npm run build`, Output Directory mặc định `.next`, cấu hình ba biến môi trường và redeploy. Giữ `GIU_ENVIRONMENT=production`; không bật tạo dữ liệu thử trên production. Dùng Blob store private, thống nhất sao lưu/phục hồi database và người phụ trách sự cố trước khi vận hành.
 
-Các kiểm thử HTTP có thể tạo và thay đổi dữ liệu trong tổ chức QA riêng; chỉ chạy trên môi trường được chọn để kiểm thử. Danh sách kiểm thử và kết quả gần nhất nằm trong [COMPLETION-PLAN.md](COMPLETION-PLAN.md); nghiệm thu giao diện theo [BROWSER-QA.md](BROWSER-QA.md).
-
-### Cấu hình production và triển khai
-
-- Dùng HTTPS, binding D1/R2 và migration đúng phiên bản; giữ nguyên `project_id` khi cập nhật Site hiện có.
-- Giữ cấu hình production mặc định. `GIU_ENVIRONMENT=test` chỉ dành cho môi trường test để tạo dữ liệu thử/đổi vai trò; không đặt giá trị này trên production. Đường dẫn cũ `/demo` chuyển về `/login`.
-- Giới hạn tài khoản nhân sự theo vai trò; chỉ chia sẻ dữ liệu truy xuất qua liên kết được chủ động cấp.
-- Quản lý API key, secret webhook và thông tin môi trường qua cơ chế cấu hình phù hợp; không đưa chúng vào Git hoặc README.
-- Thống nhất lịch sao lưu, cách khôi phục D1/R2 và người tiếp nhận sự cố trước khi vận hành chính thức.
-
-URL đã triển khai: **https://giu-lo-gentea-2026.fernymallard.chatgpt.site**. Site hiện giữ quyền truy cập riêng tư theo chủ sở hữu. Chạy `npm.cmd start` chỉ mở Worker local; việc xuất bản hosted và việc mở quyền truy cập công khai là hai bước cấu hình riêng.
-
-Bản dọn production/tài khoản thật mới nhất trong checkout chưa được xuất bản; cần chạy kiểm thử hosted sau khi triển khai. Thông tin phiên bản và bằng chứng triển khai nằm trong [DEPLOYMENT.md](DEPLOYMENT.md). Nghiệm thu visual/mobile/keyboard và kết nối ERP khách hàng còn cần hoàn tất theo [COMPLETION-PLAN.md](COMPLETION-PLAN.md).
+Đường upload qua Vercel Function hiện phù hợp với tệp dưới 4 MB; hỗ trợ trọn mức 5 MB cần luồng upload trực tiếp có kiểm soát. Xem [DEPLOYMENT.md](DEPLOYMENT.md) để biết giới hạn nền tảng và quy trình bàn giao.
 
 ## 8. Tài liệu tham chiếu
 

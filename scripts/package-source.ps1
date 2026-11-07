@@ -16,7 +16,7 @@ function Add-SourceDirectory([string]$directory) {
       $relativeDirectory = $entry.FullName.Substring($projectRoot.Length+1).Replace('\','/')
       if ($relativeDirectory -in @('.superdesign/init','.superdesign/tmp')) { continue }
       if ($entry.Name -notin $excludedDirectories) { Add-SourceDirectory $entry.FullName }
-    } elseif ($entry.Name -notlike '.env*' -and $entry.Name -notlike '.dev.vars*' -and $entry.Extension -notin @('.pem','.key','.log','.tsbuildinfo')) {
+    } elseif (($entry.Name -eq '.env.example' -or $entry.Name -notlike '.env*') -and $entry.Name -notlike '.dev.vars*' -and $entry.Extension -notin @('.pem','.key','.log','.tsbuildinfo')) {
       $entryName = 'giu-lo/' + $entry.FullName.Substring($projectRoot.Length+1).Replace('\','/')
       [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($sourceArchive,$entry.FullName,$entryName,[IO.Compression.CompressionLevel]::Optimal) | Out-Null
       $script:packagedFiles++

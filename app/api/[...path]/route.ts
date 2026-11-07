@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import {getRuntimeBindings} from '../../../lib/runtime';
 import { ApiError, json, currentUser, requireUser, checkOrigin, body, openDemo, logout, createLot, editLot, addQC, decide, createBlend, uploadDocument, verifyDocument, statement } from '../../../lib/server';
 import {register,login,createUser,changePassword} from '../../../lib/auth';
 import {discardRequestBody} from '../../../lib/server';
@@ -13,6 +13,7 @@ export const dynamic='force-dynamic';
 async function handle(r:Request){
   let actor:User|null=null;
   try{
+    const env=getRuntimeBindings();
     const db=env.DB;if(!db)throw new ApiError(503,'Cơ sở dữ liệu chưa được cấu hình.');
     const parts=new URL(r.url).pathname.slice(5).split('/').map(decodeURIComponent);const [resource,id,action]=parts;
     const allowTestData=env.GIU_ENVIRONMENT==='test';
@@ -64,7 +65,7 @@ async function handle(r:Request){
     if(resource==='blends'&&r.method==='POST'){await requireUser(db,r,['ADMIN','OPERATOR'],allowTestData);return json(await createBlend(db,u,await body(r)),201);}
     throw new ApiError(404,'Không tìm thấy thao tác yêu cầu.');
   }catch(error){
-    if(actor&&error instanceof ApiError&&[403,409].includes(error.status)){try{const db=env.DB;if(db)await db.prepare("INSERT INTO audit_logs(id,organization_id,entity_type,entity_id,action,actor_id,new_value) VALUES (?,?, 'request',?,'BLOCKED_OPERATION',?,?)").bind(crypto.randomUUID(),actor.organization_id,new URL(r.url).pathname,actor.id,JSON.stringify({reason:error.message})).run();}catch{}}
+    if(actor&&error instanceof ApiError&&[403,409].includes(error.status)){try{const db=getRuntimeBindings().DB;if(db)await db.prepare("INSERT INTO audit_logs(id,organization_id,entity_type,entity_id,action,actor_id,new_value) VALUES (?,?, 'request',?,'BLOCKED_OPERATION',?,?)").bind(crypto.randomUUID(),actor.organization_id,new URL(r.url).pathname,actor.id,JSON.stringify({reason:error.message})).run();}catch{}}
     if(error instanceof ApiError)return json({error:error.message},error.status);
     const message=error instanceof Error?error.message:String(error);
     if(/UNIQUE constraint/.test(message))return json({error:'Mã lô hoặc mã mẻ đã tồn tại. Vui lòng chọn mã khác.'},409);

@@ -1,8 +1,9 @@
+import type {Database} from './storage';
 ﻿import type {User} from './types';
 import {ApiError,getLot,statement} from './server';
 
 /** One atomic, append-only event; database triggers authorize and revoke release. */
-export async function startControl(db:D1Database,u:User,lotId:string){
+export async function startControl(db:Database,u:User,lotId:string){
  await getLot(db,u,lotId);
  const id=crypto.randomUUID();
  try{

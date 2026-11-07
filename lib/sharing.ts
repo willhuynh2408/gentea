@@ -1,3 +1,4 @@
+import type {Database} from './storage';
 import type {FinishedLot} from './operations';
 import QRCode from 'qrcode';
 import {ApiError,audit,body,date,grams,json,statement,str,mutationGuard} from './server';
@@ -7,9 +8,9 @@ const uid=()=>crypto.randomUUID();
 export async function tokenHash(value:string){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))).map(x=>x.toString(16).padStart(2,'0')).join('');}
 const token=()=>uid().replaceAll('-','')+uid().replaceAll('-','');
 function operator(u:User){if(!hasRole(u,['ADMIN','OPERATOR']))throw new ApiError(403,'Chỉ Admin hoặc nhân viên vận hành được thực hiện thao tác này.');}
-async function portalRecord(db:D1Database,value:string,allowTestData=false){if(!/^[a-f0-9]{64}$/.test(value))throw new ApiError(404,'Liên kết không hợp lệ hoặc đã hết hạn.');const p=await statement(db,'SELECT p.*,s.name,s.region FROM portal_tokens p JOIN suppliers s ON s.id=p.supplier_id JOIN organizations o ON o.id=p.organization_id WHERE p.token_hash=? AND p.revoked=0 AND p.expires_at>? AND s.active=1 AND (o.is_demo=0 OR ?=1)',await tokenHash(value),new Date().toISOString(),allowTestData?1:0).first<PortalToken>();if(!p)throw new ApiError(404,'Liên kết nhà cung cấp đã hết hạn hoặc bị thu hồi.');return p;}
+async function portalRecord(db:Database,value:string,allowTestData=false){if(!/^[a-f0-9]{64}$/.test(value))throw new ApiError(404,'Liên kết không hợp lệ hoặc đã hết hạn.');const p=await statement(db,'SELECT p.*,s.name,s.region FROM portal_tokens p JOIN suppliers s ON s.id=p.supplier_id JOIN organizations o ON o.id=p.organization_id WHERE p.token_hash=? AND p.revoked=0 AND p.expires_at>? AND s.active=1 AND (o.is_demo=0 OR ?=1)',await tokenHash(value),new Date().toISOString(),allowTestData?1:0).first<PortalToken>();if(!p)throw new ApiError(404,'Liên kết nhà cung cấp đã hết hạn hoặc bị thu hồi.');return p;}
 function lotCode(value:unknown){const code=str(value,'Mã lô',40).toUpperCase();if(!/^[A-Z0-9][A-Z0-9_-]*$/.test(code))throw new ApiError(400,'Mã chỉ gồm chữ Latin, số và dấu gạch.');return code;}
-export async function traceSnapshot(db:D1Database,org:string,type:string,id:string){
+export async function traceSnapshot(db:Database,org:string,type:string,id:string){
  const actor=await statement(db,'SELECT u.id,u.name,u.role,u.organization_id,o.name organization_name,o.is_demo FROM users u JOIN organizations o ON o.id=u.organization_id WHERE u.organization_id=? LIMIT 1',org).first<User>();if(!actor)throw new ApiError(404,'Không tìm thấy dữ liệu truy xuất.');const s=await augmentedState(db,actor);let entity:Lot|Batch|FinishedLot|undefined,batchIds:string[]=[];
  if(type==='batch'){entity=s.batches.find(b=>b.id===id);batchIds=[id];}
  else if(type==='finished'){const finished=s.finished?.find(f=>f.id===id);entity=finished;if(finished)batchIds=[finished.batch_id];}
@@ -18,7 +19,7 @@ export async function traceSnapshot(db:D1Database,org:string,type:string,id:stri
  const inputs=(type==='lot'?[{lot_id:id,grams:'initial_grams' in entity?entity.initial_grams:0}]:s.inputs.filter(i=>batchIds.includes(i.batch_id))).map(i=>{const l=s.lots.find(l=>l.id===i.lot_id)!;return {code:l.code,tea_type:l.tea_type,origin:l.origin,supplier:l.supplier,grams:i.grams};});
  return {code:entity.code,name:'name' in entity?entity.name:entity.tea_type,entity_type:type,produced_on:'produced_on' in entity?entity.produced_on:'received_at' in entity?entity.received_at:entity.created_at.slice(0,10),weight_grams:'grams' in entity?entity.grams:'total_grams' in entity?entity.total_grams:entity.initial_grams,inputs,stages:(s.stages??[]).filter(t=>batchIds.includes(t.batch_id)).map(t=>({stage:t.stage,created_at:t.created_at,batch_code:s.batches.find(b=>b.id===t.batch_id)?.code})),finished:(s.finished??[]).filter(f=>batchIds.includes(f.batch_id)&&(type!=='finished'||f.id===id)).map(f=>({code:f.code,name:f.name,grams:f.grams,created_at:f.created_at})),batches:s.batches.filter(b=>batchIds.includes(b.id)).map(b=>({code:b.code,name:b.name,produced_on:b.produced_on,total_grams:b.total_grams})),is_demo:actor.is_demo};
 }
-export async function handlePublicSharing(db:D1Database,r:Request,parts:string[],allowTestData=false):Promise<Response|null>{
+export async function handlePublicSharing(db:Database,r:Request,parts:string[],allowTestData=false):Promise<Response|null>{
  const [resource,value,action]=parts;
  if(resource==='portal'&&value){
   const p=await portalRecord(db,value,allowTestData);
@@ -37,7 +38,7 @@ export async function handlePublicSharing(db:D1Database,r:Request,parts:string[]
  }
  return null;
 }
-export async function handleSharing(db:D1Database,u:User,r:Request,parts:string[]):Promise<Response|null>{
+export async function handleSharing(db:Database,u:User,r:Request,parts:string[]):Promise<Response|null>{
  const [resource,id,action]=parts;
  if(resource==='suppliers'&&id&&action==='portal'){
   operator(u);const supplier=await statement(db,'SELECT * FROM suppliers WHERE id=? AND organization_id=?',id,u.organization_id).first<Supplier>();if(!supplier)throw new ApiError(404,'Không tìm thấy nhà cung cấp.');

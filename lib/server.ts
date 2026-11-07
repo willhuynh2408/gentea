@@ -1,18 +1,20 @@
+import type {Database} from './storage';
 import type { User, Role, Lot, Document, JsonObject, OrganizationSettingsRow } from './types';
 import { gate,hasRole,isRole,defaultPolicy,type Policy } from './types';
+import type {DocumentBucket} from './storage';
 
 export class ApiError extends Error { constructor(public status:number,message:string){super(message);} }
 const uid=()=>crypto.randomUUID();
 export const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const hash=async(s:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))).map(b=>b.toString(16).padStart(2,'0')).join('');
-export const statement=(db:D1Database,sql:string,...values:unknown[])=>db.prepare(sql).bind(...values);
-export async function currentUser(db:D1Database,request:Request,allowTestData=false):Promise<User|null>{
+export const statement=(db:Database,sql:string,...values:unknown[])=>db.prepare(sql).bind(...values);
+export async function currentUser(db:Database,request:Request,allowTestData=false):Promise<User|null>{
   const token=request.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('giu_session='))?.slice(12);
   if(!token)return null;
   const user=await statement(db,`SELECT u.id,u.name,u.role,u.roles_json,u.active,u.organization_id,u.email,o.name organization_name,o.is_demo FROM sessions s JOIN users u ON u.id=s.user_id JOIN organizations o ON o.id=u.organization_id WHERE s.id=? AND s.expires_at>? AND u.active=1`,await hash(token),new Date().toISOString()).first<User&{roles_json:string}>();
   if(!user||user.is_demo&&!allowTestData)return null;let roles:Role[]=[];try{roles=JSON.parse(user.roles_json);}catch{}const {roles_json,...safe}=user;void roles_json;return {...safe,roles:roles.length?roles:[user.role]};
 }
-export async function requireUser(db:D1Database,r:Request,roles?:Role[],allowTestData=false){
+export async function requireUser(db:Database,r:Request,roles?:Role[],allowTestData=false){
   const user=await currentUser(db,r,allowTestData);if(!user)throw new ApiError(401,'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
   if(roles&&!hasRole(user,roles))throw new ApiError(403,'Vai trò hiện tại không có quyền thực hiện thao tác này.');return user;
 }
@@ -34,12 +36,12 @@ export function date(value:unknown){const s=str(value,'Ngày',10);if(!/^\d{4}-\d
 function decimal(value:unknown){if(typeof value==='number')return value;if(typeof value==='string'&&/^-?\d+(\.\d+)?$/.test(value))return Number(value);return NaN;}
 export function grams(value:unknown){const n=decimal(value);if(!Number.isFinite(n)||n<=0||n>10000000||Math.abs(n*1000-Math.round(n*1000))>0.000001)throw new ApiError(400,'Khối lượng phải lớn hơn 0, tối đa 10.000.000 kg và tối đa 3 chữ số thập phân.');return Math.round(n*1000);}
 function code(value:unknown){const s=str(value,'Mã',40).toUpperCase();if(!/^[A-Z0-9][A-Z0-9_-]*$/.test(s))throw new ApiError(400,'Mã chỉ gồm chữ Latin, số, dấu gạch nối hoặc gạch dưới.');return s;}
-export function audit(db:D1Database,u:User,type:string,id:string,action:string,before:unknown,after:unknown){return statement(db,'INSERT INTO audit_logs(id,organization_id,entity_type,entity_id,action,actor_id,previous_value,new_value) VALUES (?,?,?,?,?,?,?,?)',uid(),u.organization_id,type,id,action,u.id,before==null?null:JSON.stringify(before),after==null?null:JSON.stringify(after));}
-export function mutationGuard(db:D1Database,u:User,roles:Role[]){return statement(db,'INSERT INTO authorization_checks(id,organization_id,actor_id,allowed_roles) VALUES (?,?,?,?)',uid(),u.organization_id,u.id,JSON.stringify(roles));}
-export async function getPolicy(db:D1Database,org:string):Promise<Policy>{const row=await statement(db,'SELECT * FROM organization_settings WHERE organization_id=?',org).first<OrganizationSettingsRow>();return row?{moisture_max:row.moisture_max,required_document_types:JSON.parse(row.required_document_types),criteria:JSON.parse(row.criteria),version:row.version}:defaultPolicy;}
-export async function getLot(db:D1Database,u:User,id:string){const l=await statement(db,'SELECT * FROM lots WHERE id=? AND organization_id=?',id,u.organization_id).first<Lot>();if(!l)throw new ApiError(404,'Không tìm thấy lô trà trong tổ chức của bạn.');return l;}
+export function audit(db:Database,u:User,type:string,id:string,action:string,before:unknown,after:unknown){return statement(db,'INSERT INTO audit_logs(id,organization_id,entity_type,entity_id,action,actor_id,previous_value,new_value) VALUES (?,?,?,?,?,?,?,?)',uid(),u.organization_id,type,id,action,u.id,before==null?null:JSON.stringify(before),after==null?null:JSON.stringify(after));}
+export function mutationGuard(db:Database,u:User,roles:Role[]){return statement(db,'INSERT INTO authorization_checks(id,organization_id,actor_id,allowed_roles) VALUES (?,?,?,?)',uid(),u.organization_id,u.id,JSON.stringify(roles));}
+export async function getPolicy(db:Database,org:string):Promise<Policy>{const row=await statement(db,'SELECT * FROM organization_settings WHERE organization_id=?',org).first<OrganizationSettingsRow>();return row?{moisture_max:row.moisture_max,required_document_types:JSON.parse(row.required_document_types),criteria:JSON.parse(row.criteria),version:row.version}:defaultPolicy;}
+export async function getLot(db:Database,u:User,id:string){const l=await statement(db,'SELECT * FROM lots WHERE id=? AND organization_id=?',id,u.organization_id).first<Lot>();if(!l)throw new ApiError(404,'Không tìm thấy lô trà trong tổ chức của bạn.');return l;}
 
-export async function openDemo(db:D1Database,r:Request,allowTestData=false){
+export async function openDemo(db:Database,r:Request,allowTestData=false){
   if(!allowTestData)throw new ApiError(404,'Không tìm thấy thao tác yêu cầu.');
   const b=await body(r);if(b.role!==undefined&&!isRole(b.role))throw new ApiError(400,'Vai trò demo không hợp lệ.');const role:Role=b.role??'ADMIN';
   const old=await currentUser(db,r,true);if(old&&!old.is_demo)throw new ApiError(403,'Không thể đổi vai trò của tài khoản nhân sự qua chế độ demo.');let org=old?.organization_id;
@@ -48,7 +50,7 @@ export async function openDemo(db:D1Database,r:Request,allowTestData=false){
   if(!user)throw new ApiError(500,'Không thể mở không gian minh họa.');
   return newSession(db,r,user.id);
 }
-export async function newSession(db:D1Database,r:Request,userId:string,expectedPasswordHash?:string){
+export async function newSession(db:Database,r:Request,userId:string,expectedPasswordHash?:string){
   const token=uid()+uid();const cookieHash=await hash(token);
   const expires=new Date(Date.now()+7*86400000).toISOString();
   const items=[expectedPasswordHash?statement(db,'INSERT INTO sessions(id,user_id,expires_at) SELECT ?,id,? FROM users WHERE id=? AND password_hash=? AND active=1',cookieHash,expires,userId,expectedPasswordHash):statement(db,'INSERT INTO sessions(id,user_id,expires_at) SELECT ?,id,? FROM users WHERE id=? AND active=1',cookieHash,expires,userId)];
@@ -57,8 +59,8 @@ export async function newSession(db:D1Database,r:Request,userId:string,expectedP
   const result=await db.batch(items);if(result[0].meta.changes!==1)throw new ApiError(401,'Thông tin đăng nhập đã thay đổi. Vui lòng đăng nhập lại bằng mật khẩu mới.');
   const response=json({ok:true});response.headers.set('Set-Cookie',`giu_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=604800${new URL(r.url).protocol==='https:'?'; Secure':''}`);return response;
 }
-export async function logout(db:D1Database,r:Request){const t=r.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('giu_session='))?.slice(12);if(t)await statement(db,'DELETE FROM sessions WHERE id=?',await hash(t)).run();const res=json({ok:true});res.headers.set('Set-Cookie','giu_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');return res;}
-export async function getState(db:D1Database,u:User){
+export async function logout(db:Database,r:Request){const t=r.headers.get('cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith('giu_session='))?.slice(12);if(t)await statement(db,'DELETE FROM sessions WHERE id=?',await hash(t)).run();const res=json({ok:true});res.headers.set('Set-Cookie','giu_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');return res;}
+export async function getState(db:Database,u:User){
   const queries=[
     statement(db,'SELECT * FROM lots WHERE organization_id=? ORDER BY created_at DESC,rowid DESC',u.organization_id),
     statement(db,'SELECT id,lot_id,name,document_type,mime,size,verified,uploaded_by,verified_by,created_at FROM documents WHERE organization_id=? ORDER BY created_at DESC,rowid DESC',u.organization_id),
@@ -70,12 +72,12 @@ export async function getState(db:D1Database,u:User){
     statement(db,'SELECT id,name,role,roles_json,active FROM users WHERE organization_id=?',u.organization_id),
   ];const result=await db.batch(queries);return {user:u,policy:await getPolicy(db,u.organization_id),...Object.fromEntries(['lots','documents','checks','decisions','batches','inputs','audit','users'].map((k,i)=>[k,result[i].results]))};
 }
-export async function createLot(db:D1Database,u:User,b:JsonObject){
+export async function createLot(db:Database,u:User,b:JsonObject){
   const id=uid(),data={code:code(b.code),tea_type:str(b.tea_type,'Loại trà',60),supplier:str(b.supplier,'Nhà cung cấp'),origin:str(b.origin,'Vùng nguyên liệu'),received_at:date(b.received_at),grams:grams(b.weight)};
   await db.batch([mutationGuard(db,u,['ADMIN','QC','OPERATOR']),statement(db,`INSERT INTO lots(id,organization_id,code,tea_type,supplier,origin,received_at,initial_grams,available_grams,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)`,id,u.organization_id,data.code,data.tea_type,data.supplier,data.origin,data.received_at,data.grams,data.grams,u.id),audit(db,u,'lot',id,'Tạo lô trà',null,data)]);return {id};
 }
-export async function editLot(db:D1Database,u:User,id:string,b:JsonObject){const l=await getLot(db,u,id);const next={tea_type:str(b.tea_type,'Loại trà',60),supplier:str(b.supplier,'Nhà cung cấp'),origin:str(b.origin,'Vùng nguyên liệu'),received_at:date(b.received_at)};await db.batch([mutationGuard(db,u,['ADMIN','QC','OPERATOR']),statement(db,'UPDATE lots SET tea_type=?,supplier=?,origin=?,received_at=?,updated_at=? WHERE id=? AND organization_id=?',next.tea_type,next.supplier,next.origin,next.received_at,new Date().toISOString(),id,u.organization_id),audit(db,u,'lot',id,'Cập nhật thông tin nguồn gốc; yêu cầu xét duyệt lại',l,next)]);return {id};}
-export async function addQC(db:D1Database,u:User,id:string,b:JsonObject){
+export async function editLot(db:Database,u:User,id:string,b:JsonObject){const l=await getLot(db,u,id);const next={tea_type:str(b.tea_type,'Loại trà',60),supplier:str(b.supplier,'Nhà cung cấp'),origin:str(b.origin,'Vùng nguyên liệu'),received_at:date(b.received_at)};await db.batch([mutationGuard(db,u,['ADMIN','QC','OPERATOR']),statement(db,'UPDATE lots SET tea_type=?,supplier=?,origin=?,received_at=?,updated_at=? WHERE id=? AND organization_id=?',next.tea_type,next.supplier,next.origin,next.received_at,new Date().toISOString(),id,u.organization_id),audit(db,u,'lot',id,'Cập nhật thông tin nguồn gốc; yêu cầu xét duyệt lại',l,next)]);return {id};}
+export async function addQC(db:Database,u:User,id:string,b:JsonObject){
   const l=await getLot(db,u,id);const moisture=decimal(b.moisture);
   if(!Number.isFinite(moisture)||moisture<0||moisture>100||typeof b.sensory!=='boolean'||typeof b.contaminants!=='boolean')throw new ApiError(400,'Nhập độ ẩm từ 0–100% và hoàn tất các tiêu chí QC.');
   const policy=await getPolicy(db,u.organization_id);const extraValue=b.extra_results??{};if(typeof extraValue!=='object'||extraValue===null||Array.isArray(extraValue))throw new ApiError(400,'Kết quả tiêu chí bổ sung không hợp lệ.');const extra=extraValue as JsonObject;let customPass=true;
@@ -83,7 +85,7 @@ export async function addQC(db:D1Database,u:User,id:string,b:JsonObject){
   const result=moisture<=policy.moisture_max&&b.sensory&&b.contaminants&&customPass?'PASSED':'FAILED';const note=str(b.note,'Ghi chú kiểm tra',2000);
   await db.batch([statement(db,'INSERT INTO qc_checks(id,lot_id,organization_id,moisture,sensory,contaminants,result,note,policy_version,extra_results,checked_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)',uid(),id,u.organization_id,moisture,b.sensory?1:0,b.contaminants?1:0,result,note,policy.version,JSON.stringify(extra),u.id),audit(db,u,'lot',id,'Ghi nhận QC — '+(result==='PASSED'?'Đạt':'Không đạt')+'; thu hồi phê duyệt cũ',{qc_status:l.qc_status,release_status:l.release_status},{moisture,sensory:b.sensory,contaminants:b.contaminants,result,note,extra_results:extra,policy_version:policy.version})]);return {result};
 }
-export async function decide(db:D1Database,u:User,id:string,b:JsonObject){
+export async function decide(db:Database,u:User,id:string,b:JsonObject){
   const l=await getLot(db,u,id);const decision=b.decision;if(typeof decision!=='string'||!['RELEASED','BLOCKED','REVIEW'].includes(decision))throw new ApiError(400,'Quyết định không hợp lệ.');
   const reason=str(b.reason,'Lý do quyết định',2000);
   if(decision==='RELEASED'){
@@ -94,7 +96,7 @@ export async function decide(db:D1Database,u:User,id:string,b:JsonObject){
   const action=decision==='RELEASED'?'Phê duyệt sử dụng':decision==='BLOCKED'?'Giữ lô / chặn sử dụng':'Gỡ quyết định giữ lô; chờ xét duyệt lại';
   await db.batch([statement(db,'INSERT INTO release_decisions(id,lot_id,organization_id,decision,reason,decided_by) VALUES (?,?,?,?,?,?)',uid(),id,u.organization_id,decision,reason,u.id),audit(db,u,'lot',id,action,{release_status:l.release_status,hold_reason:l.hold_reason},{decision,reason})]);return {ok:true};
 }
-export async function createBlend(db:D1Database,u:User,b:JsonObject){
+export async function createBlend(db:Database,u:User,b:JsonObject){
   if(!Array.isArray(b.inputs)||!b.inputs.length||b.inputs.length>30)throw new ApiError(400,'Chọn từ 1 đến 30 lô nguyên liệu.');
   const seen=new Set<string>();const items:{lot:Lot;weight:number;releaseId:string}[]=[];
   for(const rawInput of b.inputs as unknown[]){if(!rawInput||typeof rawInput!=='object'||Array.isArray(rawInput))throw new ApiError(400,'Invalid blend input.');const input=rawInput as JsonObject;const id=str(input.lot_id,'Lô nguyên liệu');if(seen.has(id))throw new ApiError(400,'Một lô chỉ được xuất hiện một lần trong mẻ.');seen.add(id);
@@ -112,7 +114,7 @@ export async function createBlend(db:D1Database,u:User,b:JsonObject){
     ...items.map(i=>audit(db,u,'lot',i.lot.id,`Sử dụng trong ${batch.code}`,null,{batch_id:id,grams:i.weight,release_id:i.releaseId})),
   ]);return {id};
 }
-export async function uploadDocument(db:D1Database,bucket:R2Bucket,u:User,id:string,r:Request){
+export async function uploadDocument(db:Database,bucket:DocumentBucket,u:User,id:string,r:Request){
   await getLot(db,u,id);if(Number(r.headers.get('content-length'))>6*1024*1024)throw new ApiError(413,'Hồ sơ tối đa 5 MB.');
   const bytesBody=await limitedBytes(r,6*1024*1024);const form=await new Response(bytesBody,{headers:r.headers}).formData();const file=form.get('file');if(!(file instanceof File)||!file.size)throw new ApiError(400,'Chọn hồ sơ PDF, PNG hoặc JPEG, tối đa 5 MB.');if(file.size>5*1024*1024)throw new ApiError(413,'Hồ sơ tối đa 5 MB.');
   if(!['application/pdf','image/png','image/jpeg'].includes(file.type))throw new ApiError(400,'Chỉ hỗ trợ PDF, PNG và JPEG.');
@@ -120,12 +122,16 @@ export async function uploadDocument(db:D1Database,bucket:R2Bucket,u:User,id:str
   if(!magic)throw new ApiError(400,'Nội dung tệp không khớp định dạng đã chọn.');
   const did=uid(),key=`${u.organization_id}/${id}/${did}`;const name=file.name.replace(/[\r\n<>]/g,'').slice(0,180)||'Hồ sơ';const documentType=String(form.get('document_type')??'SOURCE').trim().toUpperCase();if(!/^[A-Z][A-Z0-9_]{0,39}$/.test(documentType))throw new ApiError(400,'Loại hồ sơ không hợp lệ.');
   await bucket.put(key,bytes,{httpMetadata:{contentType:file.type}});
-  try{await db.batch([mutationGuard(db,u,['ADMIN','QC','OPERATOR']),statement(db,'INSERT INTO documents(id,lot_id,organization_id,name,document_type,mime,size,storage_key,uploaded_by) VALUES (?,?,?,?,?,?,?,?,?)',did,id,u.organization_id,name,documentType,file.type,file.size,key,u.id),audit(db,u,'lot',id,'Tải lên hồ sơ; yêu cầu xác minh lại',null,{document_id:did,name,document_type:documentType,size:file.size})]);}catch(e){await bucket.delete(key);throw e;}
+  try{await db.batch([mutationGuard(db,u,['ADMIN','QC','OPERATOR']),statement(db,'INSERT INTO documents(id,lot_id,organization_id,name,document_type,mime,size,storage_key,uploaded_by) VALUES (?,?,?,?,?,?,?,?,?)',did,id,u.organization_id,name,documentType,file.type,file.size,key,u.id),audit(db,u,'lot',id,'Tải lên hồ sơ; yêu cầu xác minh lại',null,{document_id:did,name,document_type:documentType,size:file.size})]);}catch(e){
+    // An unavailable response may follow a successful commit; retain bytes until reconciled.
+    if(e&&typeof e==='object'&&'confirmedRollback' in e&&e.confirmedRollback===true)await bucket.delete(key);
+    throw e;
+  }
   return {id:did};
 }
-export async function verifyDocument(db:D1Database,u:User,id:string){const d=await statement(db,'SELECT * FROM documents WHERE id=? AND organization_id=?',id,u.organization_id).first<Document>();if(!d)throw new ApiError(404,'Không tìm thấy hồ sơ.');if(d.verified)throw new ApiError(409,'Hồ sơ đã được xác minh.');await db.batch([statement(db,'UPDATE documents SET verified=1,verified_by=? WHERE id=? AND organization_id=?',u.id,id,u.organization_id),audit(db,u,'lot',d.lot_id,'Xác minh hồ sơ nguồn gốc',{document_id:id,verified:0},{document_id:id,verified:1})]);return {ok:true};}
+export async function verifyDocument(db:Database,u:User,id:string){const d=await statement(db,'SELECT * FROM documents WHERE id=? AND organization_id=?',id,u.organization_id).first<Document>();if(!d)throw new ApiError(404,'Không tìm thấy hồ sơ.');if(d.verified)throw new ApiError(409,'Hồ sơ đã được xác minh.');await db.batch([statement(db,'UPDATE documents SET verified=1,verified_by=? WHERE id=? AND organization_id=?',u.id,id,u.organization_id),audit(db,u,'lot',d.lot_id,'Xác minh hồ sơ nguồn gốc',{document_id:id,verified:0},{document_id:id,verified:1})]);return {ok:true};}
 
-async function seedDemo(db:D1Database,org:string){
+async function seedDemo(db:Database,org:string){
   const user=(role:string)=>`${org}:${role}`;const lot=(n:number)=>`${org}:LOT-${String(n).padStart(3,'0')}`;
   const queries=[statement(db,'INSERT INTO organizations(id,name) VALUES (?,?)',org,'HTX Trà Việt · Minh họa')];
   for(const [role,name] of [['ADMIN','Ngọc Anh'],['QC','Minh Châu'],['OPERATOR','Hoàng Nam']])queries.push(statement(db,'INSERT INTO users(id,organization_id,name,role) VALUES (?,?,?,?)',user(role),org,name,role));
