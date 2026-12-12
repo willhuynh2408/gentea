@@ -1,0 +1,216 @@
+/* "Sổ lô" layer: same palette, content separated by rules and space instead of boxes.
+   Selectors start with body so they outrank the earlier component styles. */
+:root{--display:'Fraunces','Be Vietnam Pro',Georgia,serif}
+
+body .page-heading{align-items:flex-end;padding-bottom:22px;margin-bottom:30px;border-bottom:2px solid var(--dark)}
+body .page-heading h1,body .public-hero h1,body .public-two-column h2,body .public-band h2,body .product-preview h2,body .public-section-title,body .login-page h1,body .login-page h2,body .modal-heading h2{font-family:var(--display);font-weight:450;letter-spacing:-.015em}
+body .page-heading h1{font-size:clamp(28px,3vw,40px);line-height:1.25}
+body .page-heading .eyebrow{display:none}
+body .secure-pill,body .count-pill{border:0;background:none;padding:0}
+
+/* sections: no panel, just a rule above */
+body .card,body .management-supplier,body .management-criterion,body .management-warning,body .integration-overview,body .trace-context,body .trace-detail-panel,body .public-card{background:transparent;border:0;border-top:1px solid #bccabd;border-radius:0;box-shadow:none;padding:22px 0}
+body .card .card,body .public-card .public-card{border-top-color:var(--border)}
+body .table-scroll{margin:0;position:relative}
+body th{background:transparent;border-top:0;border-bottom:1px solid var(--dark);color:var(--muted);font-weight:550}
+body th:first-child,body td:first-child{padding-left:4px}
+body th:last-child,body td:last-child{padding-right:4px}
+body tbody tr{transition:background .15s}
+body tbody tr:hover{background:linear-gradient(90deg,var(--light),transparent)}
+body .card-footer-link{justify-content:flex-start}
+
+/* asides, notes and figures */
+body .form-guide{background:transparent;border-top:0;border-left:2px solid var(--gold);padding-left:28px}
+body .notice{border:0;border-left:3px solid currentColor;border-radius:0;background:linear-gradient(90deg,#e8f1ea,transparent)}
+body .notice.warning{background:linear-gradient(90deg,#fcf3e3,transparent)}
+body .notice.danger{background:linear-gradient(90deg,#fbeeea,transparent)}
+body .notice.success{background:linear-gradient(90deg,#eaf4ed,transparent)}
+body .inline-error{border:0;border-left:3px solid var(--danger);border-radius:0}
+body .soft-note{background:transparent;padding-inline:0}
+body .inventory-band{background:transparent;border:0;border-block:1px solid var(--border);border-radius:0;padding-inline:0}
+body .qc-doc-summary,body .qc-record .info-grid,body .snapshot{background:transparent;border:0;border-left:2px solid var(--border);border-radius:0}
+body .upload-area{background:transparent;border-width:1px 0;border-radius:0;padding-inline:0}
+body .badge{background:transparent;padding-inline:0}
+
+body .blend-kpis,body .management-metrics,body .integration-export-stats{gap:0;border-bottom:1px solid var(--border);padding-bottom:20px}
+body .blend-kpis>div,body .management-metrics>article,body .integration-export-stats>div{background:none;border:0;border-left:1px solid var(--border);border-radius:0;box-shadow:none}
+body .blend-kpis>div:first-child,body .management-metrics>article:first-child,body .integration-export-stats>div:first-child{border-left:0;padding-left:0}
+
+/* pickers and lists */
+body .picker-item{border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;margin:0;transition:padding .2s,background .2s}
+body .picker-item:hover{background:#e8f1ea80;padding-left:18px}
+body .picker-item.active{background:linear-gradient(90deg,var(--light),transparent);box-shadow:inset 3px 0 var(--gold);padding-left:18px}
+body .blend-lot-row.selected{border-width:0 0 0 3px;border-color:var(--gold);border-radius:0}
+body .trace-node{border-width:0 0 0 3px;border-color:var(--primary);border-radius:0}
+body .management-role-picker>.management-check,body .role-radio,body .stage-list>div{border-width:0 0 1px;border-radius:0;background:transparent}
+body .gate-checklist{counter-reset:gate}
+/* the verdict and its buttons come first, the evidence follows */
+body .release-main>section:last-child{order:-1;background:linear-gradient(90deg,var(--light),transparent);border:0;border-left:3px solid var(--primary);border-radius:0;padding-inline:20px 0}
+
+/* icons without tiles */
+body .tea-icon{border-radius:0 100% 0 100%}
+body .criterion-number,body .management-icon,body .integration-icon{background:transparent;border:0}
+body .criterion-number{font-family:var(--display);font-size:20px}
+
+/* inputs: a writing line rather than a box */
+body input:not([type=checkbox]):not([type=radio]):not([type=file]),body select,body textarea{border-width:0 0 1px;border-color:#aebcb0;border-radius:4px 4px 0 0;background-color:#fff9}
+body input:focus,body select:focus,body textarea:focus{border-color:var(--primary);box-shadow:0 1px 0 var(--primary)}
+body .search-box{border-width:0 0 1px;border-color:#aebcb0;border-radius:0;background:transparent}
+body .search-box input{border:0!important;background:transparent!important;box-shadow:none!important}
+body .button{border-radius:999px;padding-inline:20px}
+body .button.danger-outline{background:transparent}
+
+/* app shell */
+body .topbar{border-bottom:0}
+body .workspace-switch{border:0;border-block:1px solid #ffffff1f;border-radius:0;margin-inline:8px;padding-inline:2px}
+body .sidebar{overflow:hidden}
+body .sidebar nav{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent;margin-right:-10px;padding-right:10px}
+body .sidebar>*:not(nav){flex-shrink:0}
+body .sidebar nav a{border-radius:0;margin:0;padding-block:8px}
+body .sidebar nav .nav-group{margin-block:14px 6px}
+body .sidebar nav a.active{background:linear-gradient(90deg,#c6a66a2e,transparent);color:#f3e5bd;box-shadow:inset 2px 0 var(--gold)}
+body .sidebar nav a.active:before{display:none}
+body .offline-status{border:0;border-top:1px solid var(--border);border-radius:0;background:transparent;box-shadow:none}
+
+/* login */
+body .login-card{background:transparent;border:0;box-shadow:none}
+
+/* public pages */
+body .public-nav,body .public-footer{border-color:transparent}
+body .public-hero h1{font-size:clamp(40px,6.4vw,84px);line-height:1.1;color:var(--dark)}
+body .public-feature-grid{gap:0}
+body .public-feature-grid .public-card{padding:28px 32px;border-top:0;border-left:1px solid #bccabd}
+body .public-feature-grid .public-card:first-child{border-left:0;padding-left:0}
+body .public-band{background:var(--dark);color:#e7eddf;border:0;border-radius:0;box-shadow:0 0 0 100vmax var(--dark);clip-path:inset(0 -100vmax)}
+body .public-band h2{color:#f4f4e7}
+body .public-band p,body .public-band .eyebrow{color:#b4c6b8}
+body .public-band .button.primary{background:var(--gold);border-color:var(--gold);color:var(--dark)}
+body .public-workflow{gap:0;display:block}
+body .public-workflow li{display:grid;grid-template-columns:70px 40px 1fr;gap:20px;align-items:center;background:transparent;border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none;padding:26px 0;text-align:left}
+body .public-workflow .public-step-number{position:static;font-family:var(--display);font-size:30px;color:var(--gold)}
+body .public-notice,body .public-success,body .public-error{border-width:0 0 0 3px;border-radius:0}
+
+/* product preview: a rail of drawings; scroll down, travel sideways */
+body .preview-track{margin-top:36px}
+body .preview-rail{display:flex;gap:56px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px}
+body .preview-rail figure{flex:0 0 min(760px,86%);scroll-snap-align:start;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+body .preview-rail svg{display:block;width:100%;height:auto;max-height:58vh}
+body .preview-rail figcaption{padding:18px 0 0;border-top:2px solid var(--dark);margin-top:18px}
+body .preview-rail h3{font:450 clamp(24px,3vw,38px)/1.3 var(--display);color:var(--dark)}
+body .preview-rail p{font-size:14px;color:var(--muted);margin-top:6px}
+@supports (animation-timeline:view()){@media(min-width:861px) and (min-height:640px) and (prefers-reduced-motion:no-preference){
+ body .preview-track{height:260vh;view-timeline:--rail block}
+ body .preview-pin{position:sticky;top:0;height:100vh;height:100svh;display:flex;align-items:center;overflow:clip;container-type:inline-size}
+ body .preview-rail{width:max-content;overflow:visible;animation:rail-run linear both;animation-timeline:--rail;animation-range:contain 0% contain 100%}
+ body .preview-rail figure{flex-basis:min(760px,72cqw)}
+}}
+@keyframes rail-run{to{translate:calc(-100% + 100cqw) 0}}
+
+/* traceability: an open diagram */
+body .trace-canvas,body .graph-legend,body .trace-canvas-footer,body .graph-scroll{background:transparent;border-inline:0;border-radius:0;box-shadow:none}
+body .trace-node{background:transparent;box-shadow:none;border-radius:0}
+body .graph-connector>div{background:transparent;border:0}
+body .trace-search form>label{border-width:0 0 1px;border-color:#aebcb0;border-radius:0}
+body .trace-examples button{background:transparent;border-width:0 0 1px;border-radius:0}
+
+/* lot name, then verdict, then the checklist that backs it */
+body .release-main>section:first-child{display:contents}
+body .release-main .selected-lot-summary{order:-2;margin:0;padding-top:22px;border-top:1px solid #bccabd}
+
+/* the older italic serif has no Vietnamese accents */
+body .login-story h1 em{font-family:var(--display)}
+
+/* pages settle in, checks land one by one */
+@media(prefers-reduced-motion:no-preference){
+ body .main-content>*:not(.db){animation:page-in .45s ease backwards}
+ body .gate-checklist>div{animation:page-in .45s ease backwards}
+ body .gate-checklist>div:nth-child(2){animation-delay:.08s}
+ body .gate-checklist>div:nth-child(3){animation-delay:.16s}
+ body .gate-checklist>div:nth-child(4){animation-delay:.24s}
+ body .gate-checklist>div:nth-child(5){animation-delay:.32s}
+}
+@keyframes page-in{from{opacity:0;transform:translateY(12px)}}
+
+/* ---- every page opens on the same dark field ---- */
+body .page-heading,body .public-hero{position:relative;isolation:isolate;background:var(--dark);color:#e7eddf;border:0;box-shadow:0 0 0 100vmax var(--dark);clip-path:inset(0 -100vmax)}
+body .page-heading:after,body .public-hero:after{content:'';position:absolute;inset:0 -100vmax;z-index:-1;pointer-events:none;background:repeating-radial-gradient(ellipse 60% 130% at 88% -20%,transparent 0 28px,#c6a66a26 28px 29px)}
+body .page-heading{padding:34px 0 30px;align-items:flex-end}
+body .main-content>.page-heading:first-child,body .main-content>:first-child>.page-heading:first-child{margin-top:-30px}
+body .page-heading h1{color:#f4f4e7;font-size:clamp(32px,4.4vw,60px)}
+body .page-heading p{color:#b4c6b8;font-size:13px}
+body .page-heading .secure-pill,body .page-heading .count-pill,body .page-heading .muted{color:#e8d5a9}
+body .page-heading .button.primary{background:var(--gold);border-color:var(--gold);color:var(--dark)}
+body .page-heading .button.secondary{background:transparent;border-color:#ffffff50;color:#f4f4e7}
+body .public-hero{padding-block:clamp(56px,9vw,120px);margin-bottom:64px}
+body .public-hero h1{color:#f4f4e7;font-size:clamp(40px,8vw,112px)}
+body .public-hero p{color:#b9cbbd}
+body .public-hero .eyebrow{color:var(--gold)}
+body .public-hero .button.primary{background:var(--gold);border-color:var(--gold);color:var(--dark)}
+body .public-hero-compact{padding-block:48px}
+body .public-hero-compact h1{font-size:clamp(34px,5vw,62px)}
+
+/* words take on ink as they are read */
+body .lit{background:linear-gradient(90deg,var(--dark) 50%,#c3cec3 50%) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:var(--dark)}
+@supports (animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
+ body .lit{color:transparent;background-position:100% 0;animation:lit linear both;animation-timeline:view();animation-range:entry 10% cover 48%}
+}}
+@keyframes lit{to{background-position:0 0}}
+body .public-prose .lead{font:400 clamp(22px,2.6vw,34px)/1.5 var(--display);margin-bottom:28px}
+body .public-two-column h2{font-size:clamp(30px,4.4vw,56px);line-height:1.2}
+
+/* full-width strips that stack as you scroll */
+body .public-workflow li,body .public-feature-grid .public-card{position:sticky;isolation:isolate;background:var(--cream);box-shadow:0 0 0 100vmax var(--cream);clip-path:inset(0 -100vmax);border:0;transition:none}
+body .public-workflow li{top:calc(var(--n,0)*88px);grid-template-columns:110px 56px 1fr;padding:22px 0 34px;min-height:220px;align-items:start}
+body .public-workflow .public-step-number{font-size:56px;line-height:1}
+body .public-workflow h3{font:450 clamp(24px,3vw,40px)/1.2 var(--display)}
+body .public-workflow p{font-size:15px;margin-top:14px;max-width:560px}
+body .public-workflow li:nth-child(1){--n:0}
+body .public-workflow li:nth-child(2){--n:1;background:var(--light);box-shadow:0 0 0 100vmax var(--light)}
+body .public-workflow li:nth-child(3){--n:2;background:var(--gold);box-shadow:0 0 0 100vmax var(--gold);color:var(--dark)}
+body .public-workflow li:nth-child(4){--n:3;background:var(--primary);box-shadow:0 0 0 100vmax var(--primary);color:#f4f4e7}
+body .public-workflow li:nth-child(5){--n:4;background:var(--dark);box-shadow:0 0 0 100vmax var(--dark);color:#f4f4e7}
+body .public-workflow li:nth-child(3) :is(p,span,svg,h3){color:var(--dark)}
+body .public-workflow li:nth-child(n+4) :is(p,h3,svg){color:#f4f4e7}
+body .public-feature-grid{display:block}
+body .public-feature-grid .public-card{display:grid;grid-template-columns:80px minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start;top:calc(var(--n,0)*92px);min-height:200px;padding:26px 0 40px;--n:0}
+body .public-feature-grid .public-card h3{font:450 clamp(24px,3.4vw,46px)/1.2 var(--display)}
+body .public-feature-grid .public-card p{font-size:15px}
+body .public-feature-grid .public-card:nth-child(2){--n:1;background:var(--light);box-shadow:0 0 0 100vmax var(--light)}
+body .public-feature-grid .public-card:nth-child(3){--n:2;background:var(--dark);box-shadow:0 0 0 100vmax var(--dark);color:#f4f4e7}
+body .public-feature-grid .public-card:nth-child(3) :is(h3,p,svg){color:#f4f4e7}
+body .public-site,body .public-main{overflow:visible}
+body .public-site{overflow-x:clip}
+
+/* sign in */
+body .login-story{isolation:isolate}
+body .login-story:after{width:900px;height:900px;border:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 30px,#c6a66a30 30px 31px);z-index:-1;animation:ripple 9s ease-in-out infinite alternate}
+body .login-story h1{font-size:clamp(30px,3.2vw,48px);line-height:1.25}
+@keyframes ripple{to{transform:scale(1.14) rotate(8deg)}}
+
+/* a thin line showing how far down the page you are */
+@supports (animation-timeline:scroll()){
+ body:after{content:'';position:fixed;inset:0 0 auto 0;height:3px;z-index:200;background:var(--gold);transform-origin:0 50%;transform:scaleX(0);animation:scrolled linear both;animation-timeline:scroll(root)}
+}
+@keyframes scrolled{from{transform:scaleX(0)}}
+@supports (animation-timeline:view()){@media(prefers-reduced-motion:no-preference){
+ body .public-checks li,body .management-metrics>article,body .blend-kpis>div{animation:page-in linear both;animation-timeline:view();animation-range:entry 0% entry 90%}
+}}
+
+@media(max-width:860px){
+ body .main-content>.page-heading:first-child,body .main-content>:first-child>.page-heading:first-child{margin-top:-24px}
+ body .public-feature-grid .public-card{grid-template-columns:48px 1fr;border:0;padding-inline:0}
+ body .public-feature-grid .public-card p{grid-column:2}
+ body .public-workflow li{position:static;grid-template-columns:56px 1fr;min-height:0;padding:30px 0}
+ body .public-workflow li>svg{display:none}
+ body .public-workflow .public-step-number{font-size:32px}
+ body .public-feature-grid .public-card{position:static}
+}
+@media print{
+ body:after,body .page-heading:after{display:none}
+ body .page-heading{background:none;box-shadow:none;clip-path:none;margin-top:0}
+ body .page-heading h1,body .page-heading p{color:var(--dark)}
+}
+body h1,body h2,body .preview-rail h3{text-wrap:balance}
+@media(min-width:861px){body .preview-pin{-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}body .preview-rail{padding-inline:5%}}
+/* the full-width field must not widen the page */
+body .app-body{overflow-x:clip}
