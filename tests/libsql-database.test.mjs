@@ -16,7 +16,7 @@ async function fixture(t,{migrate=true}={}){
  t.after(()=>client.close());
  await client.execute('PRAGMA foreign_keys=ON');
  if(migrate){
-  const migrations=readdirSync('drizzle').filter(file=>file.endsWith('.sql')).sort();
+  const migrations=readdirSync('drizzle').filter(file=>/^000[0-5]_.*\.sql$/.test(file)).sort();
   assert.equal(migrations.length,6,'use the six original production migrations');
   for(const file of migrations)await client.executeMultiple(readFileSync('drizzle/'+file,'utf8'));
   await client.executeMultiple(`INSERT INTO organizations(id,name) VALUES ('org','Factory'),('other','Other');

@@ -1,5 +1,7 @@
 # GIỮ LÔ
 
+GIỮ LÔ 2.0 adds the Business workspace at `/business` and Digital Tea Passport lookup at `/passport`. See [rollout and verification](docs/assurance-rollout.md) for migration, role setup and pilot limits. The operating guide below documents the compatible 1.0 workflows.
+
 **Giữ rõ nguồn gốc. Kiểm soát từng lô trà.**
 
 GIỮ LÔ là nền tảng quản lý lô trà dành cho hợp tác xã, cơ sở chế biến và doanh nghiệp sản xuất trà. Hệ thống kết nối thông tin nguồn cung, hồ sơ chất lượng, quyết định phê duyệt và nguyên liệu đầu vào của từng mẻ sản xuất trong một không gian làm việc theo tổ chức.

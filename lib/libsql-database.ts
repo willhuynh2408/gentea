@@ -1,4 +1,4 @@
-import type {Client,InValue,ResultSet,Value} from '@libsql/client';
+import type {Client,InValue,ResultSet,Transaction,Value} from '@libsql/client';
 import {ApiError} from './server';
 import type {Database,PreparedStatement,SqlResult} from './storage';
 
@@ -18,11 +18,15 @@ const guards=new Set([
   'STAGE_PACKING_REQUIRED','MASS_BALANCE_EXCEEDED','INTAKE_CONFLICT',
   'ROLE_INTAKE','INTAKE_LOT','ROLE_MUTATION_CHANGED','INTAKE_SUPPLIER_INACTIVE',
   'CONTROL_LOT_NOT_FOUND','ROLE_CONTROL','CONTROL_PENDING',
+  'GATE_MANAGED_LOT','ROLE_MANAGED_QC','GATE_MANAGED_POLICY','STOCK_MANAGED_LOT','GATE_MANAGED_ASSET',
 ]);
 
 function databaseError(error:unknown):Error{
   if(error&&typeof error==='object'&&'code' in error&&typeof error.code==='string'){
     const message=error instanceof Error?error.message:'';
+    if(error.code==='TRANSACTION_ACTIVE'||error.code.startsWith('SQLITE_BUSY')||error.code.startsWith('SQLITE_LOCKED')){
+      return new ApiError(409,'Dữ liệu đang được cập nhật. Hãy tải lại hồ sơ trước khi thử lại.');
+    }
     if(error.code.startsWith('SQLITE_CONSTRAINT')){
       const guard=message.match(/\b[A-Z][A-Z0-9_]+\b/g)?.find(token=>guards.has(token));
       if(guard)return rolledBack(guard);
@@ -75,10 +79,10 @@ class SqlStatement implements PreparedStatement{
 }
 
 class LibsqlDatabase implements Database{
-  constructor(private readonly client:Client){ }
+  constructor(private readonly client:Client,private readonly transaction?:Transaction){ }
   prepare(sql:string):PreparedStatement{return new SqlStatement(this,sql);}
   async execute<T>(statement:SqlStatement):Promise<SqlResult<T>>{
-    try{return result<T>(await this.client.execute({sql:statement.sql,args:statement.args}));}
+    try{return result<T>(await (this.transaction??this.client).execute({sql:statement.sql,args:statement.args}));}
     catch(error){throw databaseError(error);}
   }
   async batch<T=unknown>(statements:PreparedStatement[]):Promise<SqlResult<T>[]>{
@@ -88,8 +92,21 @@ class LibsqlDatabase implements Database{
       return {sql:statement.sql,args:statement.args};
     });
     // One client call owns the transaction. A failed write is never retried.
-    try{return (await this.client.batch(queries,'write')).map(source=>result<T>(source));}
+    try{return (await (this.transaction?this.transaction.batch(queries):this.client.batch(queries,'write'))).map(source=>result<T>(source));}
     catch(error){throw databaseError(error);}
+  }
+  async atomic<T>(operation:(transaction:Database)=>Promise<T>):Promise<T>{
+    if(this.transaction)return operation(this);
+    let transaction:Transaction;
+    try{transaction=await this.client.transaction('write');}catch(error){throw databaseError(error);}
+    try{
+      const value=await operation(new LibsqlDatabase(this.client,transaction));
+      try{await transaction.commit();}catch(error){throw databaseError(error);}
+      return value;
+    }catch(error){
+      try{await transaction.rollback();}catch{ /* Preserve the original failure. */ }
+      throw error;
+    }finally{transaction.close();}
   }
 }
 

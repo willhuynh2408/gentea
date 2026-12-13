@@ -71,8 +71,7 @@ async function applyOnTransaction(tx, migrations) {
 }
 
 export async function applyMigrations(client, { migrationsDirectory } = {}) {
-  const migrations = await readMigrations(migrationsDirectory);
-  return serial(() => applyUnlocked(client, migrations));
+  return serial(async () => applyUnlocked(client, await readMigrations(migrationsDirectory)));
 }
 
 // These are provider/tool bookkeeping, never application records.
@@ -209,7 +208,14 @@ export async function copyDatabase({ sourceSqlitePath, target, migrationsDirecto
       assertSourceHealthy(source);
       const tables = sourceTables(source);
       const canonicalObjects = canonicalSchemaObjects(migrations);
-      assertSchemaObjects(schemaObjectCatalog(source.prepare(schemaObjectQuery).all()), canonicalObjects, 'Source');
+      const sourceObjects = schemaObjectCatalog(source.prepare(schemaObjectQuery).all());
+      // Historical exports can predate the additive assurance tables. They must
+      // still match the entire supported legacy schema, including its guards.
+      const assuranceStart = migrations.findIndex(item => item.name === '0006_assurance_intake.sql');
+      const legacyObjects = assuranceStart > 0 ? canonicalSchemaObjects(migrations.slice(0, assuranceStart)) : null;
+      if (!legacyObjects || JSON.stringify(sourceObjects) !== JSON.stringify(legacyObjects)) {
+        assertSchemaObjects(sourceObjects, canonicalObjects, 'Source');
+      }
       const databases = (await target.execute('PRAGMA database_list')).rows;
       if (target.protocol === 'file' && databases.some(database => database.file && sameLocalFile(sourceSqlitePath, database.file))) {
         throw new Error('Target must be a different database from the read-only source.');
