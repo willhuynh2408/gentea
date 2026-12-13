@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./completion.css";
 import "./flow.css";
-import "./editorial.css";
+import "./assurance.css";
 
 export const metadata: Metadata = {
-  title: "GIỮ LÔ — Kiểm soát từng lô trà",
-  description: "Giữ rõ nguồn gốc. Kiểm soát chất lượng, phê duyệt trước phối trộn và truy xuất từng lô trà.",
+  title: "GIỮ LÔ — Đúng lô trà, đúng đơn hàng, đúng hồ sơ",
+  description: "Quản lý lô trà, đối chiếu đơn hàng, cấp phát và tra cứu hồ sơ Tea Passport đã công bố.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

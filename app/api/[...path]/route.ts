@@ -8,6 +8,8 @@ import {handleOperations} from '../../../lib/operations';
 import type {User,Audit,Document} from '../../../lib/types';
 import {handleIntegrations,handleIntegrationPublic} from '../../../lib/integrations';
 import {startControl} from '../../../lib/control';
+import {handleBusiness} from '../../../lib/assurance-api';
+import {publicPassportApi} from '../../../lib/assurance-passport';
 
 export const dynamic='force-dynamic';
 async function handle(r:Request){
@@ -19,6 +21,8 @@ async function handle(r:Request){
     const allowTestData=env.GIU_ENVIRONMENT==='test';
     const integrationRoute=resource==='integration'&&id==='v1';
     if(r.method!=='GET'&&!integrationRoute)checkOrigin(r);
+    if(resource==='business')return await handleBusiness(db,r,parts.slice(1),allowTestData,env.BUCKET);
+    if(resource==='passport')return await publicPassportApi(db,r,parts,allowTestData,env.BUCKET);
     if(integrationRoute){const response=await handleIntegrationPublic(db,r,parts,allowTestData);if(response)return response;throw new ApiError(404,'Không tìm thấy API tích hợp.');}
     const publicResponse=await handlePublicSharing(db,r,parts,allowTestData);if(publicResponse)return publicResponse;
     if(resource==='session'){
@@ -68,6 +72,7 @@ async function handle(r:Request){
     if(actor&&error instanceof ApiError&&[403,409].includes(error.status)){try{const db=getRuntimeBindings().DB;if(db)await db.prepare("INSERT INTO audit_logs(id,organization_id,entity_type,entity_id,action,actor_id,new_value) VALUES (?,?, 'request',?,'BLOCKED_OPERATION',?,?)").bind(crypto.randomUUID(),actor.organization_id,new URL(r.url).pathname,actor.id,JSON.stringify({reason:error.message})).run();}catch{}}
     if(error instanceof ApiError)return json({error:error.message},error.status);
     const message=error instanceof Error?error.message:String(error);
+    if(message.includes('GATE_MANAGED_LOT'))return json({error:'Lô thuộc quy trình GIỮ LÔ Business. Mở đơn hàng hoặc hồ sơ lô trong Business để tiếp tục.'},409);
     if(/UNIQUE constraint/.test(message))return json({error:'Mã lô hoặc mã mẻ đã tồn tại. Vui lòng chọn mã khác.'},409);
     if(/ROLE_/.test(message))return json({error:'Bạn không có quyền thực hiện thao tác này.'},403);
     if(/GATE_|STOCK_|BATCH_TOTAL|INTAKE_|LAST_ADMIN|QC_POLICY|QC_RESULT|QC_CRITERIA|POLICY_VERSION/.test(message))return json({error:'Dữ liệu hoặc quyền đã thay đổi. Toàn bộ giao dịch đã được hủy; vui lòng tải lại và kiểm tra.'},409);

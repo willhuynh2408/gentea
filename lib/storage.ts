@@ -13,5 +13,6 @@ export interface PreparedStatement{
 export interface Database{
   prepare(sql:string):PreparedStatement;
   batch<T=unknown>(statements:PreparedStatement[]):Promise<SqlResult<T>[]>;
+  atomic?<T>(operation:(transaction:Database)=>Promise<T>):Promise<T>;
 }
 export type RuntimeBindings={DB?:Database;BUCKET?:DocumentBucket;GIU_ENVIRONMENT?:string};

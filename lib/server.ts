@@ -24,7 +24,7 @@ export async function discardRequestBody(r:Request){
   const reader=r.body.getReader();let size=0;
   try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>32768){await reader.cancel();break;}}}catch{/* Do not replace the original authorization/validation error. */}
 }
-async function limitedBytes(r:Request,max:number){
+export async function limitedBytes(r:Request,max:number){
   if(Number(r.headers.get('content-length'))>max)throw new ApiError(413,'Nội dung vượt giới hạn cho phép.');
   const reader=r.body?.getReader();if(!reader)return new Uint8Array();const chunks:Uint8Array[]=[];let size=0;
   for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>max){await reader.cancel();throw new ApiError(413,'Nội dung vượt giới hạn cho phép.');}chunks.push(value);}

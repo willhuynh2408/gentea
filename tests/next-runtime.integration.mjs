@@ -7,6 +7,25 @@ for(const path of ['/','/about','/solution','/login','/dashboard','/lots','/lots
  const response=await fetch(base+path),html=await response.text();assert.equal(response.status,200,path);assert.match(html,/<html[^>]+lang="vi"/,path);checks++;
 }
 const redirect=await fetch(base+'/demo',{redirect:'manual'});await redirect.text();assert.equal(redirect.status,307);assert.equal(redirect.headers.get('location'),'/login');checks++;
+for (const [path, status, heading] of [
+  ['/', 200, /Đúng lô trà, đúng đơn hàng, đúng hồ sơ/],
+  ['/business', 200, /GIỮ LÔ Business/],
+  ['/business/orders', 200, /GIỮ LÔ Business/],
+  ['/passport', 200, /Tra cứu hồ sơ trà/],
+  ['/passport?code=bad', 200, /Hồ sơ hiện không khả dụng/],
+  ['/passport/' + '0'.repeat(32), 404, /Hồ sơ hiện không khả dụng/],
+]) {
+  const response = await fetch(base + path);
+  assert.equal(response.status, status, path);
+  assert.match(await response.text(), heading, path);
+  if (path.startsWith('/passport/')) assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+  checks++;
+}
+const manual = await fetch(base + '/passport?code=' + 'A'.repeat(32), { redirect: 'manual' });
+assert.equal(manual.status, 307);
+assert.equal(manual.headers.get('location'), '/passport/' + 'a'.repeat(32));
+await manual.text();
+checks++;
 for(const [path,method,payload] of [['/api/state','GET'],['/api/auth/register','POST',{name:'Not stored'}],['/api/session','POST',{role:'ADMIN'}]]){
  const response=await fetch(base+path,{method,headers:{Origin:base,...(payload?{'Content-Type':'application/json'}:{})},body:payload?JSON.stringify(payload):undefined});assert.equal(response.status,503);const body=await response.json();assert.match(body.error,/cấu hình/i);assert.doesNotMatch(JSON.stringify(body),/cloudflare:workers|Cannot find module|stack/);checks++;
 }

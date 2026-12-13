@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { createClient } from '@libsql/client';
 import { applyMigrations, copyDatabase, inspectSource, main, MIGRATION_TABLE } from '../scripts/database-migrate.mjs';
 
-function fixture(t) {
+function fixture(t, { legacy = false } = {}) {
   mkdirSync(join(process.cwd(), 'work'), { recursive: true });
   const directory = mkdtempSync(join(process.cwd(), 'work', 'giu-lo-migration-'));
   const sourcePath = join(directory, 'source.sqlite');
@@ -22,7 +22,7 @@ function fixture(t) {
   };
   const source = new DatabaseSync(sourcePath);
   source.exec('PRAGMA foreign_keys=ON');
-  for (const file of readdirSync('drizzle').filter(file => file.endsWith('.sql')).sort()) source.exec(readFileSync(join('drizzle', file), 'utf8'));
+  for (const file of readdirSync('drizzle').filter(file => file.endsWith('.sql') && (!legacy || file < '0006')).sort()) source.exec(readFileSync(join('drizzle', file), 'utf8'));
   t.after(() => {
     try { source.close(); } catch { /* Already closed by the test. */ }
     for (const reader of readers) reader.close();
@@ -84,10 +84,11 @@ function historicalRecords(source) {
 test('real schema migrations retain compound triggers, are serial/idempotent and detect hash drift', async t => {
   const { target, directory } = fixture(t);
   const results = await Promise.all([applyMigrations(target), applyMigrations(target)]);
-  assert.equal(results[0].applied.length, 6);
+  const expected = readdirSync('drizzle').filter(file => file.endsWith('.sql')).sort();
+  assert.deepEqual(results[0].applied, expected);
   assert.deepEqual(results[1].applied, []);
   assert.equal(results[0].schemaHash, results[1].schemaHash);
-  assert.equal(Number((await target.execute(`SELECT count(*) n FROM ${MIGRATION_TABLE}`)).rows[0].n), 6);
+  assert.equal(Number((await target.execute(`SELECT count(*) n FROM ${MIGRATION_TABLE}`)).rows[0].n), expected.length);
   assert.match((await target.execute("SELECT sql FROM sqlite_master WHERE name='revision_apply'")).rows[0].sql, /UPDATE lots[\s\S]*INSERT INTO audit_logs/);
   const migrationDirectory = join(directory, 'drift');
   mkdirSync(migrationDirectory);
@@ -95,6 +96,16 @@ test('real schema migrations retain compound triggers, are serial/idempotent and
   writeFileSync(join(migrationDirectory, '0000_overjoyed_skreet.sql'), readFileSync(join('drizzle', '0000_overjoyed_skreet.sql'), 'utf8') + '\n-- changed\n');
   await assert.rejects(applyMigrations(target, { migrationsDirectory: migrationDirectory }), /drift/);
   assert.deepEqual((await applyMigrations(target)).applied, []);
+});
+
+test('copy accepts a verified 1.0 schema and leaves new assurance tables empty', async t => {
+  const { source, sourcePath, target } = fixture(t, { legacy: true });
+  historicalRecords(source);
+  source.close();
+  await copyDatabase({ sourceSqlitePath: sourcePath, target });
+  assert.equal((await target.execute("SELECT available_grams FROM lots WHERE id='l'")).rows[0].available_grams, 50000n);
+  assert.equal((await target.execute('SELECT count(*) n FROM assurance_lots')).rows[0].n, 0n);
+  assert.equal((await target.execute('SELECT count(*) n FROM assurance_passports')).rows[0].n, 0n);
 });
 
 test('copy preserves every row/column, exact large rowids, credentials, history, QC status, inventory and view results', async t => {
