@@ -2,7 +2,7 @@ import type { Database } from './storage';
 import type { JsonObject } from './types';
 import { ApiError, audit, grams, statement, str } from './server';
 import { permit, recordId, scoped, type BusinessActor } from './assurance-access';
-import { compareLot, isReleased, matchBasis } from './assurance-matching';
+import { allocationLineLimit, isReleased, matchBasis } from './assurance-matching';
 import { latestMatch, matchLot, orderSpecs, type Spec } from './assurance-orders';
 
 export type LotAmount = { lot_id: string; grams: number };
@@ -10,7 +10,7 @@ export type Allocation = { id: string; order_id: string; code: string; spec_vers
 type Line = LotAmount & { code: string; match_id: string; available_grams: number; reserved_grams: number; release_status: string; qc_status: string; hold_reason: string };
 
 export function parseAmounts(value: unknown): LotAmount[] {
-  if (!Array.isArray(value) || value.length < 1 || value.length > 30) throw new ApiError(400, 'Chọn từ 1 đến 30 lô nguyên liệu.');
+  if (!Array.isArray(value) || value.length < 1 || value.length > allocationLineLimit) throw new ApiError(400, `Chọn từ 1 đến ${allocationLineLimit} lô nguyên liệu.`);
   const seen = new Set<string>();
   return value.map(item => {
     const lot_id = recordId(item?.lot_id);
@@ -45,7 +45,7 @@ export async function allocationDetail(db: Database, actor: BusinessActor, id: s
       }
     }
   }
-  return { allocation, lines, spec: versions.find(version => version.version === allocation.spec_version)!, reasons };
+  return { allocation, lines, spec: versions.find(version => version.version === allocation.spec_version)!, current_spec_version: spec.version, reasons };
 }
 
 export async function listAllocations(db: Database, actor: BusinessActor) {
@@ -53,11 +53,7 @@ export async function listAllocations(db: Database, actor: BusinessActor) {
 }
 
 export async function checkStock(db: Database, actor: BusinessActor, orderId: string, spec: Spec, item: LotAmount, ownReservation = 0, evidence?: string) {
-  const lot = await matchLot(db, actor, item.lot_id);
-  const match = await latestMatch(db, orderId, lot.id);
-  if (!isReleased(lot) || !match || match.spec_version !== spec.version || match.basis !== matchBasis(lot) || match.outcome !== 'MATCH' || (evidence && match.id !== evidence)) {
-    throw new ApiError(409, `${lot.code}: cần RELEASE và kết quả đối chiếu phù hợp với phiên bản hiện tại.`);
-  }
+  const { lot, match } = await verifyActualLot(db, actor, orderId, item.lot_id, spec, evidence);
   if (item.grams > lot.available_grams - lot.reserved_grams + ownReservation) throw new ApiError(409, `${lot.code}: khối lượng khả dụng đã thay đổi.`);
   return match.id;
 }
@@ -132,8 +128,11 @@ export async function changeAllocation(db: Database, actor: BusinessActor, id: s
   return { id, status };
 }
 
-export async function verifyActualLot(db: Database, actor: BusinessActor, lotId: string, spec: Spec) {
+export async function verifyActualLot(db: Database, actor: BusinessActor, orderId: string, lotId: string, spec: Spec, evidence?: string | null) {
   const lot = await matchLot(db, actor, lotId);
-  if (!isReleased(lot) || compareLot(lot, spec.criteria).outcome !== 'MATCH') throw new ApiError(409, `${lot.code}: cần kiểm tra lại QC và yêu cầu đơn hàng.`);
-  return lot;
+  const match = await latestMatch(db, orderId, lot.id);
+  if (!isReleased(lot) || !match || match.spec_version !== spec.version || match.basis !== matchBasis(lot) || match.outcome !== 'MATCH' || (evidence && match.id !== evidence)) {
+    throw new ApiError(409, `${lot.code}: cần RELEASE và kết quả đối chiếu phù hợp với phiên bản hiện tại.`);
+  }
+  return { lot, match };
 }

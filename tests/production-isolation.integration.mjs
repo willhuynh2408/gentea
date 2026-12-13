@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {provisionQA} from './helpers/provision-qa.mjs';
 
 const production=process.env.PRODUCTION_TEST_BASE_URL??'http://127.0.0.1:8788';
 const testMode=process.env.TEST_MODE_BASE_URL??'http://127.0.0.1:8789';
@@ -65,8 +66,12 @@ test('production Worker isolates synthetic data stored by explicit test Worker',
 
  // Prove rejection of synthetic records did not disable real account API access.
  await t.test('real organization remains usable in production',async()=>{
-  const registered=await call(production,'/auth/register',{method:'POST',body:{name:'Isolation owner',organization:'Isolation '+suffix,email:`isolation-${suffix.toLowerCase()}@example.test`,password:crypto.randomUUID()+'!aA1'}},201);
-  const realCookie=registered.cookie;assert.ok(realCookie);
+  const owner={name:'Isolation owner',organization:'Isolation '+suffix,email:`isolation-${suffix.toLowerCase()}@example.test`,password:crypto.randomUUID()+'!aA1'};
+  await call(production,'/auth/register',{method:'POST',body:owner},404);
+  await call(testMode,'/auth/register',{method:'POST',body:owner},404);
+  await provisionQA(owner);
+  const session=await call(production,'/auth/login',{method:'POST',body:{email:owner.email,password:owner.password}});
+  const realCookie=session.cookie;assert.ok(realCookie);
   const state=await call(production,'/state',{cookie:realCookie});assert.equal(state.json.user.is_demo,0);assert.equal(state.json.lots.length,0);
   await call(production,'/lots',{method:'POST',cookie:realCookie,body:lotInput('REAL-'+suffix)},201);
   const after=await call(production,'/state',{cookie:realCookie});assert.equal(after.json.lots.length,1);assert.equal(after.json.lots[0].code,'REAL-'+suffix);

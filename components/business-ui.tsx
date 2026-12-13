@@ -1,22 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { isValidElement, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { isValidElement, useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 export class BusinessError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-export async function businessRequest<T>(path: string, payload?: Record<string, unknown> | FormData): Promise<T> {
+export async function businessRequest<T>(path: string, payload?: Record<string, unknown> | FormData, signal?: AbortSignal): Promise<T> {
   const multipart = payload instanceof FormData;
   const endpoint = path.startsWith('/api/') ? path : '/api/business' + path;
   const response = await fetch(endpoint, {
-    cache: 'no-store', method: payload ? 'POST' : 'GET',
+    cache: 'no-store', method: payload ? 'POST' : 'GET', signal,
     headers: payload && !multipart ? { 'Content-Type': 'application/json' } : undefined,
     body: payload ? multipart ? payload : JSON.stringify(payload) : undefined,
   });
-  const data = await response.json();
-  if (!response.ok) throw new BusinessError(response.status, data.error ?? 'Không thể tải hồ sơ.');
+  const data = await response.json().catch(() => null);
+  if (!response.ok || data === null) throw new BusinessError(response.status, data?.error ?? 'Không thể tải dữ liệu. Vui lòng thử lại.');
   return data as T;
 }
 
@@ -25,11 +25,13 @@ export function useBusiness<T>(path: string) {
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   useEffect(() => {
-    let active = true;
-    businessRequest<T>(path).then(data => { if (active) setResponse({ path, data }); }, error => {
-      if (active) setResponse({ path, error: error instanceof BusinessError ? error : new BusinessError(503, 'Không kết nối được. Hãy tải lại hồ sơ.') });
+    const controller = new AbortController();
+    businessRequest<T>(path, undefined, controller.signal).then(data => {
+      if (!controller.signal.aborted) setResponse({ path, data });
+    }, error => {
+      if (!controller.signal.aborted) setResponse({ path, error: error instanceof BusinessError ? error : new BusinessError(503, 'Mất kết nối mạng. Kiểm tra kết nối và thử lại.') });
     });
-    return () => { active = false; };
+    return () => controller.abort();
   }, [path, revision]);
   return { data: response?.path === path ? response.data : undefined, error: response?.path === path ? response.error : undefined, refresh };
 }
@@ -41,8 +43,10 @@ export function Alert({ children }: { children: ReactNode }) {
 }
 
 export function Loading({ error, retry }: { error?: BusinessError; retry: () => void }) {
-  if (!error) return <p role="status">Đang tải hồ sơ…</p>;
-  return <><Alert>{error.message}</Alert><button className="g2-secondary" onClick={retry}>Tải lại</button></>;
+  if (!error) return <p role="status">Đang tải…</p>;
+  return <><Alert>{error.message}</Alert>{error.status === 401
+    ? <Link href="/login?reason=expired" className="g2-button">Đăng nhập lại</Link>
+    : error.status !== 403 && error.status !== 404 && <button className="g2-secondary" onClick={retry}>Thử lại</button>}</>;
 }
 
 export function Title({ children, description, action }: { children: ReactNode; description?: string; action?: ReactNode }) {
@@ -71,9 +75,9 @@ export function Table({ label, headers, rows, empty = 'Chưa có hồ sơ.', num
 }
 
 const statuses: Record<string, string> = {
-  RELEASED:'RELEASE – Đạt QC', BLOCKED:'HOLD – Tạm giữ', NOT_READY:'Chờ QC', READY_FOR_REVIEW:'Chờ quyết định QC',
-  PENDING:'Chờ kiểm tra', NOT_STARTED:'Chờ QC', PASSED:'Đạt', FAILED:'Không đạt', MATCH:'Phù hợp đơn hàng', MISMATCH:'Không phù hợp',
-  UNKNOWN:'Thiếu dữ liệu', STALE:'Cần đánh giá lại', NOT_EVALUATED:'Chưa đối chiếu', PROPOSED:'Chờ phê duyệt', APPROVED:'Đã phê duyệt',
+  RELEASED:'Đã giải phóng', BLOCKED:'Tạm giữ', NOT_READY:'Chờ kiểm tra', READY_FOR_REVIEW:'Chờ quyết định QC',
+  PENDING:'Chờ kiểm tra', NOT_STARTED:'Chờ kiểm tra', PASSED:'Đạt', FAILED:'Không đạt', MATCH:'Phù hợp', MISMATCH:'Không phù hợp',
+  UNKNOWN:'Chưa đủ dữ liệu', STALE:'Cần đối chiếu lại', NOT_EVALUATED:'Chưa đối chiếu', PROPOSED:'Chờ duyệt', APPROVED:'Đã duyệt',
   ISSUED:'Đã xuất', CANCELLED:'Đã hủy', CONFIRMED:'Đã xác nhận', REJECTED:'Đã từ chối', DRAFT:'Bản nháp', IN_REVIEW:'Chờ duyệt nội dung',
   PUBLISHED:'Đã công bố', REVOKED:'Đã thu hồi', INCOMPLETE:'Thiếu hồ sơ', COMPLETE:'Đủ hồ sơ', IMPACT:'Cần đánh giá ảnh hưởng',
   WAITING_ACTUAL:'Chờ sử dụng thực tế', WAITING_APPROVAL:'Chờ phê duyệt', ARCHIVED:'Đã lưu trữ', REVIEW:'Chờ kiểm tra lại',
@@ -89,8 +93,9 @@ export function lotQC(lot: { archived?: number | boolean; release_status: string
 
 export function Status({ value }: { value: string }) {
   const tone = ['RELEASED','PASSED','MATCH','APPROVED','ISSUED','CONFIRMED','PUBLISHED','COMPLETE'].includes(value) ? 'good'
-    : ['BLOCKED','FAILED','QC_FAILED','MISMATCH','REVOKED','IMPACT'].includes(value) ? 'bad'
-    : ['PENDING','UNKNOWN','STALE','PROPOSED','IN_REVIEW','INCOMPLETE','WAITING_APPROVAL'].includes(value) ? 'wait' : '';
+    : ['FAILED','QC_FAILED','MISMATCH','IMPACT'].includes(value) ? 'bad'
+    : ['BLOCKED','STALE','PROPOSED','INCOMPLETE','WAITING_APPROVAL'].includes(value) ? 'wait'
+    : value === 'IN_REVIEW' ? 'info' : '';
   return <span className={'g2-status ' + tone}>{statuses[value] ?? value}</span>;
 }
 
@@ -98,19 +103,23 @@ export function RecordLink({ path, children }: { path: string; children: ReactNo
   return <Link href={'/business' + path}>{children}</Link>;
 }
 
-export function ActionForm({ endpoint, build, children, label, onSaved, variant = 'primary', reset = false }: {
+export function ActionForm({ endpoint, build, children, label, onSaved, variant = 'primary', reset = false, disabled = false, confirm }: {
   endpoint: string; build: (data: FormData) => Record<string, unknown> | FormData;
   children?: ReactNode; label: string; onSaved: (result: { id?: string }) => void; variant?: 'primary' | 'secondary' | 'danger'; reset?: boolean;
+  disabled?: boolean; confirm?: { title: string; description: string; label?: string };
 }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const submitting = useRef(false);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (submitting.current) return;
+  const formRef = useRef<HTMLFormElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  const buttonStyle = variant === 'primary' ? 'g2-button' : 'g2-' + variant;
+  async function save(form: HTMLFormElement) {
+    if (disabled || submitting.current) return;
     submitting.current = true;
-    const form = event.currentTarget;
     setBusy(true);
     setError('');
     setStatus('');
@@ -126,12 +135,41 @@ export function ActionForm({ endpoint, build, children, label, onSaved, variant 
       submitting.current = false;
     }
   }
-  return <form className="g2-form" onSubmit={submit}>
-    {error && <Alert>{error}</Alert>}
-    {children}
-    <button className={variant === 'primary' ? 'g2-button' : 'g2-' + variant} disabled={busy} type="submit">{busy ? 'Đang lưu…' : label}</button>
-    {status && <p className="g2-notice" role="status">{status}</p>}
-  </form>;
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (disabled || submitting.current) return;
+    if (confirm) dialog.current?.showModal();
+    else void save(event.currentTarget);
+  }
+  return <>
+    <form ref={formRef} className="g2-form" onSubmit={submit}>
+      {error && <Alert>{error}</Alert>}
+      {children}
+      <button className={buttonStyle} disabled={busy || disabled} type="submit">{busy ? 'Đang xử lý…' : label}</button>
+      {status && <p className="g2-notice" role="status">{status}</p>}
+    </form>
+    {confirm && <dialog ref={dialog} className="g2-dialog" aria-labelledby={titleId} aria-describedby={descriptionId}>
+      <h2 id={titleId}>{confirm.title}</h2><p id={descriptionId}>{confirm.description}</p>
+      <div className="g2-actions">
+        <button type="button" className="g2-secondary" onClick={() => dialog.current?.close()}>Quay lại</button>
+        <button type="button" className={buttonStyle} onClick={() => {
+          dialog.current?.close();
+          if (formRef.current) void save(formRef.current);
+        }}>{confirm.label ?? 'Xác nhận'}</button>
+      </div>
+    </dialog>}
+  </>;
+}
+
+export function Pagination({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (page: number) => void }) {
+  if (total === 0) return null;
+  return <nav className="g2-pagination" aria-label="Phân trang">
+    <p>Hiển thị {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} trong {total} kết quả</p>
+    {total > pageSize && <div className="g2-actions">
+      <button className="g2-secondary" type="button" disabled={page === 1} onClick={() => onPage(page - 1)}>Trang trước</button>
+      <button className="g2-secondary" type="button" disabled={page * pageSize >= total} onClick={() => onPage(page + 1)}>Trang sau</button>
+    </div>}
+  </nav>;
 }
 
 export function TextField({ name, label, initial, type = 'text', maxLength = 200, required = true }: { name: string; label: string; initial?: string | number; type?: string; maxLength?: number; required?: boolean }) {

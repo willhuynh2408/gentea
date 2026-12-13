@@ -2,6 +2,7 @@ export const criterionLabels = {
   tea_type: 'Loại trà', origin: 'Vùng nguyên liệu', moisture: 'Độ ẩm tối đa (%)',
   sensory: 'Cảm quan đạt', contaminants: 'Kiểm tra tạp chất đạt',
 } as const;
+export const allocationLineLimit = 30;
 export type CriterionField = keyof typeof criterionLabels;
 export type Criterion = { field: CriterionField; expected: string | number | boolean };
 export type CriterionResult = Criterion & { observed: Criterion['expected'] | null; status: 'PASS' | 'FAIL' | 'UNKNOWN'; evidence: string | null };
@@ -37,4 +38,21 @@ export function matchBasis(lot: MatchLot) {
 
 export function isReleased(lot: MatchLot) {
   return !!(lot.managed && !lot.archived && lot.release_status === 'RELEASED' && lot.qc_status === 'PASSED' && lot.release_id && lot.qc_id);
+}
+
+export function recommendAllocation(eligible: Pick<MatchLot, 'id' | 'available_grams' | 'reserved_grams'>[], requiredGrams: number) {
+  const stock = (lot: typeof eligible[number]) => lot.available_grams - lot.reserved_grams;
+  const available = eligible.reduce((sum, lot) => sum + stock(lot), 0);
+  const ordered = eligible.slice(0, allocationLineLimit);
+  const largestFirst = eligible.length > allocationLineLimit && ordered.reduce((sum, lot) => sum + stock(lot), 0) < requiredGrams;
+  const selection = largestFirst ? [...eligible].sort((left, right) => stock(right) - stock(left)).slice(0, allocationLineLimit) : ordered;
+  let remaining = requiredGrams;
+  const suggested = [];
+  for (const lot of selection) {
+    const grams = Math.min(remaining, stock(lot));
+    if (!grams) break;
+    suggested.push({ lot_id: lot.id, grams });
+    remaining -= grams;
+  }
+  return { suggested, available_grams: available, shortfall_grams: remaining, limited: remaining > Math.max(0, requiredGrams - available), largest_first: largestFirst };
 }

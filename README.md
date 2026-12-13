@@ -1,6 +1,10 @@
 # GIỮ LÔ
 
-GIỮ LÔ 2.0 adds the Business workspace at `/business` and Digital Tea Passport lookup at `/passport`. See [rollout and verification](docs/assurance-rollout.md) for migration, role setup and pilot limits. The operating guide below documents the compatible 1.0 workflows.
+**Đúng lô trà, đúng đơn hàng, có bằng chứng.**
+
+GIỮ LÔ 2.0 dùng chung dữ liệu cho hai giao diện. [GIỮ LÔ Business](/business) phục vụ tiếp nhận lô, kiểm định, đối chiếu đơn hàng, duyệt cấp phát và xác nhận nguyên liệu thực dùng. [GIỮ LÔ Passport](/passport) hiển thị thông tin truy xuất đã được duyệt.
+
+Đọc [hướng dẫn triển khai và kiểm thử](docs/assurance-rollout.md) để chuẩn bị migration, phân quyền và nghiệm thu. Các phần bên dưới mô tả thêm những quy trình 1.0 vẫn có thể sử dụng.
 
 **Giữ rõ nguồn gốc. Kiểm soát từng lô trà.**
 
@@ -33,7 +37,7 @@ Website giới thiệu gồm Trang chủ, Giới thiệu và Giải pháp. Khôn
 
 | Vai trò | Trách nhiệm chính |
 |---|---|
-| Quản trị viên — Admin | Khởi tạo tổ chức, quản lý nhân sự và phân quyền; cấu hình QC/hồ sơ; thực hiện các nghiệp vụ vận hành trong tổ chức |
+| Quản trị viên — Admin | Quản lý nhân sự và phân quyền trong tổ chức; cấu hình QC và hồ sơ. Các quyết định nghiệp vụ trong Business yêu cầu vai trò phù hợp. |
 | Nhân viên chất lượng — QC | Kiểm tra và xác minh hồ sơ, bắt đầu kiểm soát lô, ghi kết quả QC, phê duyệt hoặc giữ lô |
 | Nhân viên vận hành — Operator | Tiếp nhận và quản lý nguyên liệu, phối trộn từ lô hợp lệ, ghi nhận sản xuất và thành phẩm |
 
@@ -43,7 +47,7 @@ Một nhân sự có thể được gán nhiều vai trò. Doanh nghiệp nên c
 
 Quản trị viên cần chuẩn bị tên tổ chức, danh sách nhân sự và vai trò, thông tin nhà cung cấp, quy ước mã lô/mã mẻ, bộ tiêu chí QC và danh mục hồ sơ bắt buộc.
 
-1. **Tạo tổ chức hoặc đăng nhập:** vào `/login`. Tổ chức mới bắt đầu với dữ liệu trống. Nhân sự đã được cấp tài khoản đăng nhập vào tổ chức hiện có, tránh tạo tổ chức riêng ngoài ý muốn.
+1. **Cấp tài khoản và đăng nhập:** nhân sự dùng tài khoản được cấp tại `/login`. Đội vận hành khởi tạo tổ chức và quản trị viên đầu tiên theo [hướng dẫn cấp tài khoản](docs/organization-provisioning.md).
 2. **Cấu hình tiêu chí:** mở **Cài đặt & tiêu chí QC** để thiết lập ngưỡng độ ẩm, tiêu chí bổ sung và loại hồ sơ cần kiểm tra theo quy trình doanh nghiệp.
 3. **Cấp tài khoản:** mở **Người dùng**, tạo nhân sự và gán vai trò phù hợp. Mật khẩu có từ 12 đến 128 ký tự; ứng dụng hiện không tự gửi email mời.
 4. **Chuẩn bị nguồn cung:** cập nhật danh sách nhà cung cấp, vùng nguyên liệu và thông tin liên hệ.

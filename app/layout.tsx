@@ -5,8 +5,8 @@ import "./flow.css";
 import "./assurance.css";
 
 export const metadata: Metadata = {
-  title: "GIỮ LÔ — Đúng lô trà, đúng đơn hàng, đúng hồ sơ",
-  description: "Quản lý lô trà, đối chiếu đơn hàng, cấp phát và tra cứu hồ sơ Tea Passport đã công bố.",
+  title: "GIỮ LÔ — Đúng lô trà, đúng đơn hàng, có bằng chứng",
+  description: "Quản lý lô trà, đối chiếu đơn hàng, cấp phát và tra cứu hộ chiếu trà đã công bố.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

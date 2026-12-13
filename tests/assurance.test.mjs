@@ -3,17 +3,18 @@ import assert from 'node:assert/strict';
 import { createClient } from '@libsql/client';
 import { readdirSync, readFileSync } from 'node:fs';
 import { componentLoader } from './helpers/public-offline-harness.mjs';
+import { provisionOrganization } from '../scripts/provision-organization.mjs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import QRCode from 'qrcode';
 import { crc32, deflateSync } from 'node:zlib';
 
-async function fixture(t) {
+async function fixture(t, demo = false) {
   const client = createClient({ url: 'file::memory:', intMode: 'number' });
   t.after(() => client.close());
   for (const file of readdirSync('drizzle').filter(name => name.endsWith('.sql')).sort()) {
     await client.executeMultiple(readFileSync(`drizzle/${file}`, 'utf8'));
   }
-  const env = { TURSO_DATABASE_URL: 'libsql://qa.turso.io', TURSO_AUTH_TOKEN: 'test-token', BLOB_READ_WRITE_TOKEN: 'test-blob' };
+  const env = { TURSO_DATABASE_URL: 'libsql://qa.turso.io', TURSO_AUTH_TOKEN: 'test-token', BLOB_READ_WRITE_TOKEN: 'test-blob', ...(demo ? { GIU_ENVIRONMENT: 'test' } : {}) };
   const files = new Map();
   const { load } = componentLoader({
     globals: { process: { env }, Headers, AbortSignal, Uint8Array, ArrayBuffer, TextEncoder, TextDecoder, File, Blob },
@@ -46,14 +47,16 @@ async function fixture(t) {
     return isImage || response.headers.get('content-type')?.includes('image/svg+xml') ? text : JSON.parse(text);
   }
   const password = 'Assurance-example-password';
-  await call('admin', '/auth/register', 'POST', { name: 'QA Administrator', organization: 'Isolated QA', email: 'admin@example.test', password }, 201);
-  await call('foreign', '/auth/register', 'POST', { name: 'Other administrator', organization: 'Other QA', email: 'foreign@example.test', password }, 201);
+  const team = await provisionOrganization(client, { name: 'QA Administrator', organization: 'Isolated QA', email: 'admin@example.test', password }, 'test');
+  await provisionOrganization(client, { name: 'Other administrator', organization: 'Other QA', email: 'foreign@example.test', password }, 'test');
+  await call('admin', '/auth/login', 'POST', { email: 'admin@example.test', password });
+  await call('foreign', '/auth/login', 'POST', { email: 'foreign@example.test', password });
   const users = {};
   for (const [name, role] of [['qc', 'QC'], ['operator', 'OPERATOR'], ['reviewer', 'OPERATOR']]) {
     users[name] = await call('admin', '/users', 'POST', { name, role, roles: [role], email: `${name}@example.test`, password }, 201);
     await call(name, '/auth/login', 'POST', { email: `${name}@example.test`, password });
   }
-  return { call, client, users, load, origin };
+  return { call, client, users, load, origin, organizationId: team.organizationId };
 }
 
 const lotInput = { code: 'QA-LOT', tea_type: 'Trà xanh', supplier: 'Private supplier', origin: 'Vùng thử nghiệm', received_at: '2026-12-11', weight: '500' };
@@ -98,13 +101,14 @@ test('Business intake shares the existing lot, keeps evidence requests and requi
   assert.equal((await client.execute("SELECT count(*) n FROM audit_logs WHERE entity_type='lot'")).rows[0].n > 2, true);
 });
 
-async function readyFixture(t) {
-  const context = await fixture(t);
+async function readyFixture(t, demo = false) {
+  const context = await fixture(t, demo);
   const { call, users } = context;
   await call('admin', '/settings', 'PATCH', { name: 'Isolated QA', moisture_max: 8, required_document_types: ['SOURCE'], criteria: [] });
   for (const permission of ['BRAND', 'ALLOCATION_APPROVER']) {
     await call('admin', `/business/access/${users.reviewer.id}`, 'POST', { permission, enabled: true });
   }
+  if (demo) await context.client.execute({ sql: 'UPDATE organizations SET is_demo=1 WHERE id=?', args: [context.organizationId] });
   async function lot(code, origin = lotInput.origin) {
     const { id } = await call('operator', '/business/lots', 'POST', { ...lotInput, code, origin }, 201);
     const form = new FormData();
@@ -169,17 +173,25 @@ test('missing measurements yield UNKNOWN and spec changes invalidate approval be
 });
 
 test('actual blend after authorized reconciliation feeds a versioned public Passport', async t => {
-  const { call, lot, order, spec, load, origin } = await readyFixture(t);
-  const first = await lot('QA-FIRST', 'Vùng A');
-  const second = await lot('QA-SECOND', 'Vùng B');
+  const { call, lot, order, spec, load, origin } = await readyFixture(t, true);
+  assert.equal((await call('operator', '/business')).actor.is_demo, 1);
+  const first = await lot('GL-001', 'Vùng A');
+  const second = await lot('GL-003', 'Vùng B');
+  const held = await lot('GL-002');
+  await call('qc', `/business/lots/${held}/decision`, 'POST', { decision: 'BLOCKED', reason: 'Dữ liệu minh họa' });
+  const unknown = await call('operator', '/business/lots', 'POST', { ...lotInput, code: 'GL-004' }, 201);
   const orderId = await order('QA-PASSPORT', { ...spec, weight: '700' });
-  for (const lot_id of [first, second]) await call('operator', `/business/orders/${orderId}/evaluate`, 'POST', { lot_id });
+  const orderPath = `/business/orders/${orderId}`;
+  for (const lot_id of [first, second, held, unknown.id]) await call('operator', orderPath + '/evaluate', 'POST', { lot_id });
+  const candidates = (await call('operator', orderPath)).candidates;
+  assert.deepEqual(candidates.filter(row => row.eligible).map(row => row.code), ['GL-001', 'GL-003']);
+  assert.equal(candidates.find(row => row.id === unknown.id).state, 'UNKNOWN');
   const items = (a, b) => [{ lot_id: first, weight: a }, { lot_id: second, weight: b }];
   const allocation = await call('operator', '/business/allocations', 'POST', { order_id: orderId, inputs: items('400', '300'), request_key: 'qa-issue' }, 201);
   await call('reviewer', `/business/allocations/${allocation.id}/approve`, 'POST', { reason: 'Checked' });
   for (let attempt = 0; attempt < 2; attempt++) await call('operator', `/business/allocations/${allocation.id}/issue`, 'POST', { reason: 'Warehouse handoff' });
   const run = `/business/production/${allocation.id}`;
-  const usage = { code: 'QA-FINISHED', name: 'Trà thử nghiệm', date: '2026-12-11', weight: '650', inputs: items('390', '310'), reason: 'Verified weighed amounts', expected_version: 0, returns_confirmed: true };
+  const usage = { code: 'TP-0387', name: 'Trà thử nghiệm', date: '2026-12-11', weight: '650', loss_weight: '50', inputs: items('390', '310'), reason: 'Verified weighed amounts', expected_version: 0, returns_confirmed: true };
   await call('operator', run, 'POST', { ...usage, returns_confirmed: false }, 400);
   const pending = await call('operator', run, 'POST', usage, 201);
   assert.equal(pending.status, 'PENDING');
@@ -211,6 +223,7 @@ test('actual blend after authorized reconciliation feeds a versioned public Pass
   await call('reviewer', `${internal}/approve`, 'POST', { version: 2 });
   await call('reviewer', `${internal}/publish`, 'POST', { version: 2 });
   const published = await call('anonymous', url);
+  assert.equal(published.demo, true);
   assert.deepEqual(published.origins.map(origin => origin.region).sort(), ['Vùng A', 'Vùng B']);
   assert.doesNotMatch(JSON.stringify(published), /Private supplier|moisture|required_grams|stock|available_grams|310000|390000|Internal QA brand/);
   assert.equal(published.image.alt, 'Ảnh kiểm thử');
@@ -221,6 +234,7 @@ test('actual blend after authorized reconciliation feeds a versioned public Pass
   const { default: renderPassport } = load('app/passport/[publicId]/page.tsx');
   const params = Promise.resolve({ publicId: passport.public_id });
   const html = renderToStaticMarkup(await renderPassport({ params }));
+  assert.match(html, /DỮ LIỆU MINH HỌA/);
   assert.match(html, /Trà thử nghiệm/);
   assert.match(html, /Vùng A/);
   assert.doesNotMatch(html, /Private supplier|moisture|required_grams|available_grams|Internal QA brand/);

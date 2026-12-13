@@ -1,11 +1,11 @@
 import type { Database } from './storage';
 import type { JsonObject } from './types';
-import { ApiError, audit, grams, statement, str } from './server';
+import { ApiError, audit, date, grams, statement, str } from './server';
 import { permit, scoped, type BusinessActor } from './assurance-access';
-import { compareLot, criterionLabels, isReleased, matchBasis, type Criterion, type CriterionField, type Evaluation, type MatchLot } from './assurance-matching';
+import { compareLot, criterionLabels, isReleased, matchBasis, recommendAllocation, type Criterion, type CriterionField, type Evaluation, type MatchLot } from './assurance-matching';
 
 export type Order = { id: string; code: string; brand: string; created_at: string };
-type StoredSpec = { version: number; required_grams: number; criteria: string; created_at: string };
+type StoredSpec = { version: number; required_grams: number; criteria: string; delivery_on: string | null; note: string | null; created_at: string };
 export type Spec = Omit<StoredSpec, 'criteria'> & { criteria: Criterion[] };
 type StoredMatch = { id: string; lot_id: string; spec_version: number; basis: string; outcome: Evaluation['outcome']; results: string; created_at: string };
 export type Candidate = MatchLot & { state: Evaluation['outcome'] | 'STALE' | 'NOT_EVALUATED'; eligible: boolean; evaluation: Evaluation; evaluated_at: string | null };
@@ -37,7 +37,7 @@ function parseCriteria(value: unknown): Criterion[] {
 
 export async function orderSpecs(db: Database, actor: BusinessActor, id: string) {
   const order = await scoped<Order>(db, actor, 'SELECT id,code,brand,created_at FROM assurance_orders WHERE organization_id=? AND id=?', id);
-  const rows = await statement(db, 'SELECT version,required_grams,criteria,created_at FROM assurance_specs WHERE order_id=? ORDER BY version DESC', id).all<StoredSpec>();
+  const rows = await statement(db, 'SELECT version,required_grams,criteria,delivery_on,note,created_at FROM assurance_specs WHERE order_id=? ORDER BY version DESC', id).all<StoredSpec>();
   const versions: Spec[] = rows.results.map(row => ({ ...row, criteria: JSON.parse(row.criteria) }));
   return { order, spec: versions[0], versions };
 }
@@ -48,6 +48,10 @@ export async function saveOrder(db: Database, actor: BusinessActor, id: string, 
   const criteria = parseCriteria(data.criteria);
   const before = id ? await orderSpecs(db, actor, id) : null;
   if (before && data.expected_version !== before.spec.version) throw new ApiError(409, 'Yêu cầu đơn hàng đã thay đổi. Hãy tải lại.');
+  let delivery = before?.spec.delivery_on ?? null;
+  let note = before?.spec.note ?? null;
+  if (data.delivery_on !== undefined) delivery = data.delivery_on === '' || data.delivery_on === null ? null : date(data.delivery_on);
+  if (data.note !== undefined) note = (typeof data.note === 'string' && !data.note.trim()) || data.note === null ? null : str(data.note, 'Ghi chú nội bộ', 2000);
   const orderId = id || crypto.randomUUID();
   const version = before ? before.spec.version + 1 : 1;
   if (!before) {
@@ -56,9 +60,9 @@ export async function saveOrder(db: Database, actor: BusinessActor, id: string, 
     if (await statement(db, 'SELECT 1 FROM assurance_orders WHERE organization_id=? AND code=?', actor.organization_id, code).first()) throw new ApiError(409, 'Mã đơn hàng đã tồn tại.');
     await statement(db, 'INSERT INTO assurance_orders(id,organization_id,code,brand,created_by) VALUES (?,?,?,?,?)', orderId, actor.organization_id, code, brand, actor.id).run();
   }
-  const snapshot = { version, required_grams: required, criteria };
+  const snapshot = { version, required_grams: required, criteria, delivery_on: delivery, note };
   await db.batch([
-    statement(db, 'INSERT INTO assurance_specs(order_id,version,required_grams,criteria,created_by) VALUES (?,?,?,?,?)', orderId, version, required, JSON.stringify(criteria), actor.id),
+    statement(db, 'INSERT INTO assurance_specs(order_id,version,required_grams,criteria,created_by,delivery_on,note) VALUES (?,?,?,?,?,?,?)', orderId, version, required, JSON.stringify(criteria), actor.id, delivery, note),
     audit(db, actor, 'order', orderId, 'ORDER_SPEC_VERSION', before?.spec, snapshot),
   ]);
   return { id: orderId, version };
@@ -74,6 +78,10 @@ const lotQuery = `SELECT l.id,l.code,l.tea_type,l.origin,l.received_at received_
 
 export async function matchLot(db: Database, actor: BusinessActor, id: string) {
   return scoped<MatchLot>(db, actor, `${lotQuery} AND l.id=?`, id);
+}
+
+export async function listMatchLots(db: Database, actor: BusinessActor) {
+  return (await statement(db, `${lotQuery} ORDER BY l.code,l.id`, actor.organization_id).all<MatchLot>()).results;
 }
 
 export async function latestMatch(db: Database, order: string, lot: string) {
@@ -99,19 +107,20 @@ export async function orderDetail(db: Database, actor: BusinessActor, id: string
   const order = await orderSpecs(db, actor, id);
   const [matches, lots, allocation] = await Promise.all([
     statement(db, 'SELECT id,lot_id,spec_version,basis,outcome,results,created_at FROM assurance_matches m WHERE order_id=? AND rowid=(SELECT max(rowid) FROM assurance_matches WHERE order_id=m.order_id AND lot_id=m.lot_id)', id).all<StoredMatch>(),
-    statement(db, `${lotQuery} ORDER BY l.code`, actor.organization_id).all<MatchLot>(),
+    listMatchLots(db, actor),
     statement(db, "SELECT id,status FROM assurance_allocations WHERE organization_id=? AND order_id=? AND status<>'CANCELLED'", actor.organization_id, id).first<{ id: string; status: string }>(),
   ]);
   const byLot = new Map(matches.results.map(match => [match.lot_id, match]));
-  const candidates = lots.results.map<Candidate>(lot => {
+  const candidates = lots.map<Candidate>(lot => {
     const match = byLot.get(lot.id);
     const state = !match ? 'NOT_EVALUATED' : match.spec_version !== order.spec.version || match.basis !== matchBasis(lot) ? 'STALE' : match.outcome;
     return { ...lot, state, eligible: state === 'MATCH' && isReleased(lot) && lot.available_grams > lot.reserved_grams, evaluation: compareLot(lot, order.spec.criteria), evaluated_at: match?.created_at ?? null };
   });
-  return { ...order, candidates, allocation };
+  const proposal = recommendAllocation(candidates.filter(lot => lot.eligible), order.spec.required_grams);
+  return { ...order, candidates, allocation, proposal };
 }
 
 export async function listOrders(db: Database, actor: BusinessActor) {
-  return (await statement(db, `SELECT o.id,o.code,o.brand,o.created_at,s.version,s.required_grams FROM assurance_orders o JOIN assurance_specs s ON s.order_id=o.id
-    WHERE o.organization_id=? AND s.version=(SELECT max(version) FROM assurance_specs WHERE order_id=o.id) ORDER BY o.created_at DESC`, actor.organization_id).all<Order & Pick<Spec, 'version' | 'required_grams'>>()).results;
+  return (await statement(db, `SELECT o.id,o.code,o.brand,o.created_at,s.version,s.required_grams,s.delivery_on FROM assurance_orders o JOIN assurance_specs s ON s.order_id=o.id
+    WHERE o.organization_id=? AND s.version=(SELECT max(version) FROM assurance_specs WHERE order_id=o.id) ORDER BY o.created_at DESC`, actor.organization_id).all<Order & Pick<Spec, 'version' | 'required_grams' | 'delivery_on'>>()).results;
 }

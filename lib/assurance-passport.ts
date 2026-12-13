@@ -4,20 +4,25 @@ import QRCode from 'qrcode';
 import { ApiError, audit, json, statement, str } from './server';
 import { permit, recordId, scoped, type BusinessActor } from './assurance-access';
 import { genealogy } from './assurance-production';
-import { publicCode, type PassportProjection, type PublicPassport } from './passport-public';
+import { httpsUrl, passportOrigin, publicCode, type PassportProjection, type PublicPassport } from './passport-public';
 import { listPassportAssets, mediaResponse, publicText, type PassportAsset } from './assurance-passport-media';
 
 type Passport = { id: string; run_id: string; public_id: string; finished_code: string; published_version: number | null; published_at: string | null; revoked_at: string | null };
-type VersionRow = { version: number; status: 'DRAFT' | 'IN_REVIEW' | 'APPROVED'; run_version: number; asset_id: string | null; consent_ref: string | null; projection: string; created_at: string; approved_at: string | null };
+type VersionRow = { version: number; status: 'DRAFT' | 'IN_REVIEW' | 'APPROVED'; run_version: number; asset_id: string | null; consent_ref: string | null; projection: string; created_at: string; approved_at: string | null; returned_reason: string | null };
 const query = `SELECT p.id,p.run_id,p.public_id,r.finished_code,p.published_version,p.published_at,p.revoked_at
   FROM assurance_passports p JOIN assurance_runs r ON r.id=p.run_id WHERE p.organization_id=?`;
 
 function publicProjection(encoded: string): PassportProjection {
-  const { title, finishedLot, origins, journey, story, culture } = JSON.parse(encoded) as PassportProjection;
+  const { title, finishedLot, teaType, origins, journey, storyTitle, story, culture, brand } = JSON.parse(encoded) as PassportProjection;
+  const website = brand?.website && httpsUrl(brand.website);
   return {
-    title, finishedLot, origins: origins.map(({ region }) => ({ region })),
+    title, ...(finishedLot ? { finishedLot } : {}), ...(teaType ? { teaType } : {}),
+    origins: origins.map(({ region }) => ({ region })),
     journey: journey.map(({ date, event, region }) => ({ date, event, ...(region ? { region } : {}) })),
-    ...(story ? { story } : {}), ...(culture ? { culture } : {}),
+    ...(story ? { story, ...(storyTitle ? { storyTitle } : {}) } : {}), ...(culture ? { culture } : {}),
+    ...(brand?.name ? {
+      brand: { name: brand.name, ...(brand.description ? { description: brand.description } : {}), ...(website ? { website } : {}) },
+    } : {}),
   };
 }
 
@@ -27,11 +32,16 @@ function imageProjection({ width, height, alt, caption, credit }: Pick<PassportA
 
 export async function passportDetail(db: Database, actor: BusinessActor, id: string) {
   const passport = await scoped<Passport>(db, actor, `${query} AND p.id=?`, id);
-  const versions = await statement(db, 'SELECT version,status,run_version,asset_id,consent_ref,projection,created_at,approved_at FROM assurance_passport_versions WHERE passport_id=? ORDER BY version DESC', id).all<VersionRow>();
+  const versions = await statement(db, `SELECT v.version,v.status,v.run_version,v.asset_id,v.consent_ref,v.projection,v.created_at,v.approved_at,
+    (SELECT json_extract(a.new_value,'$.reason') FROM audit_logs a WHERE a.organization_id=? AND a.entity_type='passport'
+      AND a.entity_id=v.passport_id AND a.action='PASSPORT_RETURNED_FOR_EDITS' AND json_extract(a.new_value,'$.version')=v.version
+      ORDER BY a.created_at DESC LIMIT 1) AS returned_reason
+    FROM assurance_passport_versions v WHERE v.passport_id=? ORDER BY v.version DESC`, actor.organization_id, id).all<VersionRow>();
   const assets = await listPassportAssets(db, id);
   const images = new Map(assets.map(asset => [asset.id, asset]));
   const trace = await genealogy(db, actor, passport.run_id);
-  return { passport, versions: versions.results.map(row => {
+  const publicUrl = passportOrigin(process.env.GIU_PUBLIC_ORIGIN ?? '') + '/passport/' + passport.public_id;
+  return { passport, publicUrl, versions: versions.results.map(row => {
     const projection = publicProjection(row.projection);
     const asset = row.asset_id ? images.get(row.asset_id) : undefined;
     if (asset) projection.image = imageProjection(asset, '/api/business/passports/' + id + '/assets/' + asset.id);
@@ -44,8 +54,8 @@ export async function listPassports(db: Database, actor: BusinessActor) {
   const finished = await statement(db, `SELECT r.id,r.finished_code,v.product_name FROM assurance_runs r
     JOIN assurance_run_versions v ON v.run_id=r.id AND v.version=r.current_version
     WHERE r.organization_id=? AND NOT EXISTS(SELECT 1 FROM assurance_passports p WHERE p.run_id=r.id) ORDER BY r.finished_code`, actor.organization_id).all<{ id: string; finished_code: string; product_name: string }>();
-  const versions = await statement(db, `SELECT v.passport_id,v.version,v.status FROM assurance_passport_versions v JOIN assurance_passports p ON p.id=v.passport_id
-    WHERE p.organization_id=? AND v.version=(SELECT max(version) FROM assurance_passport_versions WHERE passport_id=p.id)`, actor.organization_id).all<{ passport_id: string; version: number; status: VersionRow['status'] }>();
+  const versions = await statement(db, `SELECT v.passport_id,v.version,v.status,v.created_at FROM assurance_passport_versions v JOIN assurance_passports p ON p.id=v.passport_id
+    WHERE p.organization_id=? AND v.version=(SELECT max(version) FROM assurance_passport_versions WHERE passport_id=p.id)`, actor.organization_id).all<{ passport_id: string; version: number; status: VersionRow['status']; created_at: string }>();
   const byId = new Map(versions.results.map(version => [version.passport_id, version]));
   return { passports: rows.results.map(row => ({ ...row, latest: byId.get(row.id) })), finished: finished.results };
 }
@@ -59,8 +69,18 @@ export async function draftPassport(db: Database, actor: BusinessActor, id: stri
   if (detail && detail.versions[0]?.version !== data.expected_version) throw new ApiError(409, 'Phiên bản Passport đã thay đổi.');
   if (typeof data.include_regions !== 'boolean' || typeof data.include_journey !== 'boolean') throw new ApiError(400, 'Chọn rõ các trường công khai.');
   const story = publicText(data.story, 'Câu chuyện người làm trà', 2400);
+  const storyTitle = publicText(data.story_title, 'Tiêu đề câu chuyện', 150);
+  if (storyTitle && !story) throw new ApiError(400, 'Nhập nội dung khi đã đặt tiêu đề câu chuyện.');
   const culture = publicText(data.culture, 'Văn hóa vùng trà', 2400);
   const consent = story || culture ? str(data.consent_ref, 'Tham chiếu đồng thuận', 200) : null;
+  const teaType = publicText(data.tea_type, 'Loại trà công khai', 100);
+  const brandName = publicText(data.brand_name, 'Tên thương hiệu công khai', 150);
+  const brandDescription = publicText(data.brand_description, 'Giới thiệu thương hiệu', 1200);
+  const brandWebsite = data.brand_website === undefined || data.brand_website === '' ? '' : httpsUrl(str(data.brand_website, 'Website chính thức', 500));
+  if (data.brand_website && !brandWebsite) throw new ApiError(400, 'Website thương hiệu phải là liên kết HTTPS hợp lệ.');
+  if (!brandName && (brandDescription || brandWebsite)) throw new ApiError(400, 'Nhập tên thương hiệu trước khi thêm giới thiệu hoặc website.');
+  if (data.include_finished_lot !== undefined && typeof data.include_finished_lot !== 'boolean') throw new ApiError(400, 'Chọn rõ có công bố mã lô thành phẩm hay không.');
+  const includeFinishedLot = data.include_finished_lot ?? !!detail?.versions[0]?.projection.finishedLot;
   const asset = data.asset_id ? detail?.assets.find(row => row.id === recordId(data.asset_id)) : undefined;
   if (data.asset_id && !asset) throw new ApiError(404, 'Ảnh không thuộc hồ sơ Passport này.');
   const confirmed = trace.history.find(version => version.version === trace.run?.current_version)!;
@@ -72,7 +92,15 @@ export async function draftPassport(db: Database, actor: BusinessActor, id: stri
   }
   const journey: PassportProjection['journey'] = data.include_journey ? [...received.values(), { date: confirmed.produced_on, event: 'PRODUCED' }] : [];
   journey.sort((a, b) => a.date.localeCompare(b.date));
-  const projection: PassportProjection = { title: publicText(confirmed.product_name, 'Tên thành phẩm', 150), finishedLot: trace.run.finished_code, origins: regions.map(region => ({ region })), journey, ...(story ? { story } : {}), ...(culture ? { culture } : {}) };
+  const projection: PassportProjection = {
+    title: publicText(confirmed.product_name, 'Tên thành phẩm', 150),
+    ...(includeFinishedLot ? { finishedLot: trace.run.finished_code } : {}), ...(teaType ? { teaType } : {}),
+    origins: regions.map(region => ({ region })), journey,
+    ...(story ? { story, ...(storyTitle ? { storyTitle } : {}) } : {}), ...(culture ? { culture } : {}),
+    ...(brandName ? {
+      brand: { name: brandName, ...(brandDescription ? { description: brandDescription } : {}), ...(brandWebsite ? { website: brandWebsite } : {}) },
+    } : {}),
+  };
   const passportId = id || crypto.randomUUID();
   const publicId = detail?.passport.public_id ?? crypto.randomUUID().replaceAll('-', '');
   const version = (detail?.versions[0]?.version ?? 0) + 1;
@@ -87,7 +115,7 @@ export async function draftPassport(db: Database, actor: BusinessActor, id: stri
   return { id: passportId, version, public_id: publicId };
 }
 
-export async function changePassport(db: Database, actor: BusinessActor, id: string, action: 'submit' | 'approve' | 'publish' | 'revoke', data: JsonObject) {
+export async function changePassport(db: Database, actor: BusinessActor, id: string, action: 'submit' | 'approve' | 'publish' | 'revoke' | 'return', data: JsonObject) {
   if (action !== 'submit' || !actor.permissions.includes('BRAND')) permit(actor, action === 'submit' ? 'OPERATOR' : 'BRAND');
   const detail = await passportDetail(db, actor, id);
   const { passport, source } = detail;
@@ -103,9 +131,19 @@ export async function changePassport(db: Database, actor: BusinessActor, id: str
     ]);
     return { id };
   }
+  if (action === 'return') {
+    if (detail.versions[0].version !== version.version || version.status !== 'IN_REVIEW') throw new ApiError(409, 'Chỉ có thể yêu cầu chỉnh sửa phiên bản hiện đang chờ duyệt.');
+    const reason = str(data.reason, 'Lý do yêu cầu chỉnh sửa', 2000);
+    await db.batch([
+      statement(db, "UPDATE assurance_passport_versions SET status='DRAFT' WHERE passport_id=? AND version=?", id, version.version),
+      audit(db, actor, 'passport', id, 'PASSPORT_RETURNED_FOR_EDITS', { version: version.version, status: version.status }, { version: version.version, status: 'DRAFT', reason }),
+    ]);
+    return { id };
+  }
   if (detail.versions[0].version !== version.version || version.run_version !== source?.current_version || detail.impacts.some(impact => !impact.reviewed_at || impact.created_at > version.created_at)) throw new ApiError(409, 'Hồ sơ nguồn đã thay đổi hoặc còn cảnh báo chưa xử lý. Hãy soạn phiên bản mới.');
   if (action === 'publish' && passport.published_version === version.version || action === 'approve' && version.status === 'APPROVED' || action === 'submit' && version.status === 'IN_REVIEW') return { id };
   if (action === 'publish' && (version.status !== 'APPROVED' || passport.revoked_at && passport.revoked_at >= (version.approved_at ?? ''))) throw new ApiError(409, 'Cần phê duyệt phiên bản mới trước khi công bố.');
+  if (action === 'submit' && version.returned_reason) throw new ApiError(409, 'Hãy lưu phiên bản chỉnh sửa mới trước khi gửi duyệt lại.');
   if (action === 'approve' && version.status !== 'IN_REVIEW' || action === 'submit' && version.status !== 'DRAFT') throw new ApiError(409, 'Hãy gửi phiên bản để duyệt trước khi phê duyệt.');
   const change = action === 'publish'
     ? statement(db, 'UPDATE assurance_passports SET published_version=?,published_at=?,revoked_at=NULL WHERE organization_id=? AND id=?', version.version, now, actor.organization_id, id)
@@ -126,7 +164,7 @@ async function publishedRow(db: Database, code: string, allowTestData: boolean) 
     JOIN organizations o ON o.id=p.organization_id JOIN assurance_passport_versions v ON v.passport_id=p.id AND v.version=p.published_version
     JOIN assurance_runs r ON r.id=p.run_id AND r.current_version=v.run_version
     LEFT JOIN assurance_passport_assets a ON a.id=v.asset_id AND a.passport_id=p.id
-    WHERE p.public_id=? AND v.status='APPROVED' AND p.revoked_at IS NULL AND (o.is_demo=0 OR ?=1)
+    WHERE p.public_id=? AND v.status='APPROVED' AND p.published_at IS NOT NULL AND p.revoked_at IS NULL AND (o.is_demo=0 OR ?=1)
     AND NOT EXISTS(SELECT 1 FROM assurance_impacts i WHERE i.run_id=r.id AND i.reviewed_at IS NULL)`, code, allowTestData ? 1 : 0).first<PublicRow>();
 }
 
@@ -153,6 +191,9 @@ export async function publicPassportApi(db: Database, request: Request, parts: s
     if (!row.storage_key || version !== String(row.version)) throw new ApiError(404, 'Ảnh Passport hiện không khả dụng.');
     return mediaResponse(bucket, row.storage_key, async () => (await publishedRow(db, code, allowTestData))?.version === row.version);
   }
-  const svg = await QRCode.toString(new URL('/passport/' + code, request.url).href, { type: 'svg', width: 320, margin: 4 });
+  const configuredOrigin = process.env.GIU_PUBLIC_ORIGIN;
+  const origin = configuredOrigin && passportOrigin(configuredOrigin);
+  if (configuredOrigin && !origin) throw new ApiError(503, 'Địa chỉ công bố hộ chiếu chưa được cấu hình đúng.');
+  const svg = await QRCode.toString(new URL('/passport/' + code, origin || request.url).href, { type: 'svg', width: 320, margin: 4 });
   return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'" } });
 }

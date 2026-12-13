@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createClient} from '@libsql/client';
 import {readFileSync,readdirSync} from 'node:fs';
 import {componentLoader} from './helpers/public-offline-harness.mjs';
+import {provisionOrganization} from '../scripts/provision-organization.mjs';
 
 const env={TURSO_DATABASE_URL:'libsql://database.turso.io',TURSO_AUTH_TOKEN:'test-database-token',BLOB_READ_WRITE_TOKEN:'test-private-token'};
 function fixture(t){
@@ -66,14 +67,40 @@ test('a confirmed transaction constraint failure still cleans up the unused uplo
  await assert.rejects(server.uploadDocument(db,bucket,actor,lot.id,new Request('https://app.test/api/upload',{method:'POST',body:form})));
  assert.equal((await client.execute('SELECT count(*) n FROM documents')).rows[0].n,0);assert.equal(deletes,1);
 });
-test('real libSQL API completes registration, documents, QC, release, multi-input blending and trace',async t=>{
+test('public registration stays closed in production and test mode without changing tenant data',async t=>{
+ const client=fixture(t);await schema(client);
+ for(const mode of ['production','test']){
+  const api=modules({...env,GIU_ENVIRONMENT:mode},client).loader.load('app/api/[...path]/route.ts');
+  const response=await api.POST(new Request('https://app.test/api/auth/register?environment=test',{
+   method:'POST',headers:{Origin:'https://app.test','Content-Type':'application/json','X-Test-Mode':'true'},
+   body:JSON.stringify({name:'Owner',organization:'Database QA',email:'owner@example.test',password:'Long-test-password-123',environment:'test'}),
+  }));
+  assert.equal(response.status,404);
+  assert.equal(response.headers.get('set-cookie'),null);
+ }
+ for(const table of ['organizations','users','audit_logs','sessions']){
+  assert.equal((await client.execute(`SELECT count(*) n FROM ${table}`)).rows[0].n,0);
+ }
+});
+test('provisioned owners can sign in and real libSQL supports documents, QC, release, multi-input blending and trace',async t=>{
  const client=fixture(t);await schema(client);const context=modules(env,client),api=context.loader.load('app/api/[...path]/route.ts');let cookie='';
  async function call(path,method='GET',body,status=200){
   const form=body instanceof FormData,request=new Request('https://app.test/api'+path,{method,headers:{Origin:'https://app.test',...(cookie?{Cookie:cookie}:{}),...(body===undefined||form?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:form?body:JSON.stringify(body)});
   const response=await api[method](request),text=await response.text();assert.equal(response.status,status,method+' '+path+': '+text);
   const next=response.headers.get('set-cookie');if(next)cookie=next.split(';')[0];return JSON.parse(text);
  }
- await call('/auth/register','POST',{name:'Owner',organization:'Database QA',email:'owner@example.test',password:'Long-test-password-123'},201);
+ const owner={name:'Owner',organization:'Database QA',email:'owner@example.test',password:'Long-test-password-123'};
+ const {ownerId}=await provisionOrganization(client,owner,'test');
+ await assert.rejects(provisionOrganization(client,owner,'test'),/already in use/);
+ assert.equal((await client.execute('SELECT count(*) n FROM organizations')).rows[0].n,1);
+ assert.equal((await client.execute('SELECT count(*) n FROM sessions')).rows[0].n,0);
+ const audit=await client.execute("SELECT actor_id,new_value FROM audit_logs WHERE action='ORGANIZATION_PROVISIONED'");
+ assert.equal(audit.rows[0].actor_id,ownerId);
+ assert.deepEqual(JSON.parse(audit.rows[0].new_value),{name:owner.organization,provisioned_by:'test'});
+ const wrong=await call('/auth/login','POST',{email:owner.email,password:'wrong-password'},401);
+ const unknown=await call('/auth/login','POST',{email:'unknown@example.test',password:'wrong-password'},401);
+ assert.deepEqual(unknown,wrong);
+ await call('/auth/login','POST',{email:owner.email,password:owner.password});
  assert.equal((await call('/state')).lots.length,0);const lots=[];
  for(let i=0;i<2;i++){
   const lot=await call('/lots','POST',{code:'LOT-'+i,tea_type:'Green',supplier:'Supplier',origin:'Region',received_at:'2026-11-06',weight:10},201);lots.push(lot.id);

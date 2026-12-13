@@ -1,6 +1,6 @@
 import {getRuntimeBindings} from '../../../lib/runtime';
 import { ApiError, json, currentUser, requireUser, checkOrigin, body, openDemo, logout, createLot, editLot, addQC, decide, createBlend, uploadDocument, verifyDocument, statement } from '../../../lib/server';
-import {register,login,createUser,changePassword} from '../../../lib/auth';
+import {login,createUser,changePassword} from '../../../lib/auth';
 import {discardRequestBody} from '../../../lib/server';
 import {handleManagement,augmentedState} from '../../../lib/management';
 import {handleSharing,handlePublicSharing} from '../../../lib/sharing';
@@ -30,7 +30,7 @@ async function handle(r:Request){
       if(r.method==='POST')return await openDemo(db,r,allowTestData);
       if(r.method==='DELETE')return await logout(db,r);
     }
-    if(resource==='auth'&&r.method==='POST'&&id==='register'){const response=await register(db,r,await body(r));return new Response(response.body,{status:201,headers:response.headers});}
+    if(resource==='auth'&&id==='register')throw new ApiError(404,'Không tìm thấy API.');
     if(resource==='auth'&&r.method==='POST'&&id==='login')return await login(db,r,await body(r));
     const u=await requireUser(db,r,undefined,allowTestData);actor=u;
     const integrations=await handleIntegrations(db,u,r,parts);if(integrations)return integrations;
