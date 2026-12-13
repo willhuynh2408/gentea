@@ -19,10 +19,13 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Cursor extensions can add attributes to these two elements before hydration.
+  const allowExtensionAttributes = process.env.NODE_ENV === "development";
+
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning={allowExtensionAttributes}>
       <head><link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous"/><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;450;500;550;600;650;700;750;800&display=swap" rel="stylesheet"/></head>
-      <body>{children}</body>
+      <body suppressHydrationWarning={allowExtensionAttributes}>{children}</body>
     </html>
   );
 }
