@@ -1,26 +1,17 @@
 import type {Database} from './storage';
 import {ApiError,audit,statement,str,newSession,logout,mutationGuard} from './server';
 import {hasRole,isRole,type User,type Role,type JsonObject} from './types';
+import {encodePassword,verifyPassword} from './passwords.mjs';
 
 const hex=(a:Uint8Array)=>Array.from(a).map(b=>b.toString(16).padStart(2,'0')).join('');
 function email(value:unknown){const s=str(value,'Email',254).toLowerCase();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))throw new ApiError(400,'Địa chỉ email không hợp lệ.');return s;}
 function password(value:unknown){if(typeof value!=='string'||value.length<12||value.length>128)throw new ApiError(400,'Mật khẩu phải có từ 12 đến 128 ký tự.');return value;}
-async function derive(value:string,salt:Uint8Array){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(value),'PBKDF2',false,['deriveBits']);return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(salt),iterations:100000},key,256)));}
-async function encodePassword(value:string){const salt=crypto.getRandomValues(new Uint8Array(16));return `pbkdf2$100000$${hex(salt)}$${await derive(value,salt)}`;}
-async function verifyPassword(value:string,encoded:string){const [algorithm,iterations,saltHex,expected]=encoded.split('$');if(algorithm!=='pbkdf2'||iterations!=='100000'||!saltHex||!expected)return false;const salt=new Uint8Array(saltHex.match(/../g)!.map(x=>parseInt(x,16)));const actual=await derive(value,salt);let difference=actual.length^expected.length;for(let i=0;i<actual.length;i++)difference|=actual.charCodeAt(i)^(expected.charCodeAt(i)||0);return difference===0;}
+const loginFailed=()=>new ApiError(401,'Không thể đăng nhập. Vui lòng kiểm tra thông tin và thử lại.');
 
-export async function register(db:Database,r:Request,b:JsonObject){
- const name=str(b.name,'Họ tên',100),organization=str(b.organization,'Tên tổ chức',150),address=email(b.email),encoded=await encodePassword(password(b.password));
- const org=crypto.randomUUID(),id=crypto.randomUUID();const u={id,organization_id:org} as User;
- try{await db.batch([
-   statement(db,'INSERT INTO organizations(id,name,is_demo) VALUES (?,?,0)',org,organization),
-   statement(db,'INSERT INTO users(id,organization_id,name,role,email,password_hash) VALUES (?,?,?,?,?,?)',id,org,name,'ADMIN',address,encoded),
-   audit(db,u,'organization',org,'Khởi tạo tổ chức và tài khoản quản trị',null,{name:organization}),
- ]);}catch(e){if(String(e).includes('unique_user_email')||String(e).includes('users.email'))throw new ApiError(409,'Không thể đăng ký bằng địa chỉ này. Vui lòng dùng email khác hoặc đăng nhập.');throw e;}
- return newSession(db,r,id);
-}
 export async function login(db:Database,r:Request,b:JsonObject){
- const address=email(b.email);if(typeof b.password!=='string'||b.password.length>128)throw new ApiError(401,'Email hoặc mật khẩu không đúng.');
+ let address:string;
+ try{address=email(b.email);}catch{throw loginFailed();}
+ if(typeof b.password!=='string'||!b.password.length||b.password.length>128)throw loginFailed();
  const digest=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(address))));
  const bucket=Math.floor(Date.now()/900000),key=`${bucket}:${digest}`;
  const attempts=await statement(db,'INSERT INTO login_attempts(id,attempts) VALUES (?,1) ON CONFLICT(id) DO UPDATE SET attempts=attempts+1 RETURNING attempts',key).first<{attempts:number}>();
@@ -28,7 +19,7 @@ export async function login(db:Database,r:Request,b:JsonObject){
  const u=await statement(db,'SELECT id,password_hash FROM users WHERE email=? AND active=1',address).first<{id:string;password_hash:string}>();
  const dummy='pbkdf2$100000$00000000000000000000000000000000$'+'0'.repeat(64);
  const valid=await verifyPassword(b.password,u?.password_hash??dummy);
- if(!u||!valid)throw new ApiError(401,'Email hoặc mật khẩu không đúng.');
+ if(!u||!valid)throw loginFailed();
  await db.batch([statement(db,'DELETE FROM login_attempts WHERE id=?',key),statement(db,'DELETE FROM login_attempts WHERE id<?',`${bucket}:`)]);
  return newSession(db,r,u.id,u.password_hash);
 }
@@ -37,7 +28,7 @@ export async function createUser(db:Database,u:User,b:JsonObject){
  if(u.is_demo)throw new ApiError(403,'Không tạo tài khoản thật trong không gian minh họa.');
  const name=str(b.name,'Họ tên',100),address=email(b.email);const candidateRoles:unknown[]=Array.isArray(b.roles)?[...new Set<unknown>(b.roles)]:[b.role];if(!candidateRoles.length||!candidateRoles.every(isRole))throw new ApiError(400,'Vai trò không hợp lệ.');const roles:Role[]=candidateRoles;const role:Role=roles.includes('ADMIN')?'ADMIN':roles.includes('QC')?'QC':'OPERATOR';
  const encoded=await encodePassword(password(b.password)),id=crypto.randomUUID();
- try{await db.batch([mutationGuard(db,u,['ADMIN']),statement(db,'INSERT INTO users(id,organization_id,name,role,roles_json,email,password_hash) VALUES (?,?,?,?,?,?,?)',id,u.organization_id,name,role,JSON.stringify(roles),address,encoded),audit(db,u,'user',id,'Tạo tài khoản nhân sự',null,{name,email:address,role,roles})]);}catch(e){if(String(e).includes('users.email'))throw new ApiError(409,'Địa chỉ email đã được sử dụng.');throw e;}
+ try{await db.batch([mutationGuard(db,u,['ADMIN']),statement(db,'INSERT INTO users(id,organization_id,name,role,roles_json,email,password_hash) VALUES (?,?,?,?,?,?,?)',id,u.organization_id,name,role,JSON.stringify(roles),address,encoded),audit(db,u,'user',id,'Tạo tài khoản nhân sự',null,{name,email:address,role,roles})]);}catch(e){if(/unique_user_email|users\.email/.test(String(e)))throw new ApiError(409,'Không thể tạo tài khoản với thông tin này.');throw e;}
  return {id};
 }
 export async function changePassword(db:Database,r:Request,u:User,b:JsonObject){

@@ -3,13 +3,14 @@ import {pathToFileURL} from 'node:url';
 
 // The owner-private Sites access token is accepted through hidden stdin only.
 // It is never written to source, argv, logs, or a different origin.
-export async function verifyHosted({baseURL,siteToken}){
+export async function verifyHosted({baseURL,siteToken,qaAccount}){
  assert.equal(new URL(baseURL).protocol,'https:');assert.equal(typeof siteToken,'string');assert.ok(siteToken.length>10);
- return verifyProduction({baseURL,siteToken});
+ return verifyProduction({baseURL,siteToken,qaAccount});
 }
 
-export async function verifyProduction({baseURL,siteToken}){
+export async function verifyProduction({baseURL,siteToken,qaAccount}){
  const base=new URL(baseURL);assert.ok(['https:','http:'].includes(base.protocol));assert.equal(base.username,'');assert.equal(base.password,'');
+ assert.ok(typeof qaAccount?.email==='string'&&typeof qaAccount?.password==='string','Pass a provisioned empty QA organization account in qaAccount.');
  if(base.protocol==='http:'){assert.ok(['127.0.0.1','localhost','[::1]'].includes(base.hostname));assert.equal(siteToken,undefined);}let cookie='',checks=0;
  async function call(path,method='GET',payload,status=200){
   const target=new URL(path,base);assert.equal(target.origin,base.origin);
@@ -28,8 +29,9 @@ export async function verifyProduction({baseURL,siteToken}){
  }
  const redirect=await call('/demo','GET',undefined,307);assert.equal(new URL(redirect.response.headers.get('location'),base).pathname,'/login');
  await call('/api/state','GET',undefined,401);await call('/api/session','POST',{role:'ADMIN'},404);
- const suffix=crypto.randomUUID().slice(0,8),email='production-'+suffix+'@example.test',password='Production-QA-'+crypto.randomUUID();
- const session=await call('/api/auth/register','POST',{name:'Production QA',organization:'Production verification '+suffix,email,password},201);
+ const suffix=crypto.randomUUID().slice(0,8),{email,password}=qaAccount;
+ await call('/api/auth/register','POST',{name:'Production QA',organization:'Production verification '+suffix},404);
+ const session=await call('/api/auth/login','POST',{email,password});
  const sessionHeader=session.response.headers.get('set-cookie')??'';assert.ok(/HttpOnly/i.test(sessionHeader),'Session cookie must be HttpOnly');assert.ok(/SameSite=Strict/i.test(sessionHeader),'Session cookie must use strict same-site policy');if(base.protocol==='https:')assert.ok(/Secure/i.test(sessionHeader),'HTTPS session cookie must be Secure');
  let state=JSON.parse((await call('/api/state')).text);assert.equal(state.user.is_demo,0);assert.equal(state.user.role,'ADMIN');assert.equal(state.lots.length,0);assert.equal(state.batches.length,0);
  await call('/api/session','POST',{role:'QC'},404);
@@ -60,7 +62,7 @@ export async function verifyProduction({baseURL,siteToken}){
  await call('/api/session','DELETE');await call('/api/state','GET',undefined,401);
  await call('/api/auth/login','POST',{email,password});assert.equal(JSON.parse((await call('/api/state')).text).user.is_demo,0);
  await call('/api/session','DELETE');await call('/api/state','GET',undefined,401);
- return {checks,origin:base.origin,result:'passed',scope:'production real-account registration/login, empty organization, public SSR, disabled demo session, two-lot control/upload/QC/release, inventory, blend, public trace/QR/revocation'};
+ return {checks,origin:base.origin,result:'passed',scope:'closed registration, provisioned account sign-in, empty QA organization, public SSR, disabled demo session, two-lot control/upload/QC/release, inventory, blend, public trace/QR/revocation'};
 }
 
 async function hiddenInput(){

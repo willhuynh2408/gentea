@@ -1,16 +1,76 @@
 'use client';
-import {useState,type FormEvent} from 'react';
-import {useRouter} from 'next/navigation';
+import {useRef,useState,type FormEvent} from 'react';
+import {useRouter,useSearchParams} from 'next/navigation';
 import Link from 'next/link';
 import {ArrowLeft,ArrowRight,LockKeyhole,Plus,UsersRound,KeyRound,ShieldCheck} from 'lucide-react';
 import {Brand,Button,Field,PageHeader,SectionTitle,Modal,roles,Empty} from './ui';
 import {useApp} from './context';
 
-export function AuthPortal(){
- const router=useRouter();const [register,setRegister]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const [values,setValues]=useState({email:'',password:'',name:'',organization:''});
- async function submit(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{const r=await fetch('/api/auth/'+(register?'register':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});const b=await r.json() as {error?:string};if(!r.ok)throw new Error(b.error);router.push('/dashboard');}catch(e){setError(e instanceof Error?e.message:'Không thể đăng nhập.');}finally{setBusy(false);}}
- return <div className="login-page"><aside className="login-story"><Link href="/"><Brand light/></Link><div><span className="eyebrow">KHÔNG GIAN VẬN HÀNH</span><h1>Giữ thông tin rõ ràng.<br/>Giữ chất lượng<br/><em>trong tầm kiểm soát.</em></h1><p>Nguồn gốc, chất lượng và từng quyết định<br/>được kết nối trong một không gian.</p></div><span className="login-story-bottom"><ShieldCheck size={22}/>Dữ liệu riêng theo tổ chức.</span></aside><main className="login-main"><Link href="/" className="back-link"><ArrowLeft size={15}/>Về trang giới thiệu</Link><div className="login-card"><span className="eyebrow">GIỮ LÔ / TÀI KHOẢN NHÂN SỰ</span><h2>{register?'Khởi tạo tổ chức':'Chào mừng trở lại'}</h2><p>{register?'Tạo tổ chức riêng và tài khoản quản trị đầu tiên. Không gian mới bắt đầu với dữ liệu trống.':'Đăng nhập để tiếp tục kiểm soát nguyên liệu của tổ chức.'}</p><form className="auth-form" onSubmit={submit}>{register&&<><Field label="Họ tên *"><input required maxLength={100} autoComplete="name" value={values.name} onChange={e=>setValues({...values,name:e.target.value})}/></Field><Field label="Tên tổ chức *"><input required maxLength={150} autoComplete="organization" value={values.organization} onChange={e=>setValues({...values,organization:e.target.value})}/></Field></>}<Field label="Email *"><input required type="email" autoComplete="username" maxLength={254} value={values.email} onChange={e=>setValues({...values,email:e.target.value})}/></Field><Field label="Mật khẩu *" hint={register?'Từ 12 đến 128 ký tự.':undefined}><input required type="password" minLength={register?12:1} maxLength={128} autoComplete={register?'new-password':'current-password'} value={values.password} onChange={e=>setValues({...values,password:e.target.value})}/></Field>{error&&<p className="inline-error" role="alert">{error}</p>}<Button busy={busy} type="submit" className="full-width">{register?'Tạo tổ chức':'Đăng nhập'}<ArrowRight size={17}/></Button></form><div className="auth-alternatives"><button onClick={()=>{setRegister(!register);setError('');}}>{register?'Đã có tài khoản? Đăng nhập':'Chưa có tổ chức? Khởi tạo mới'}</button></div><p className="login-note"><LockKeyhole size={13}/>Nhân sự được cấp tài khoản bởi quản trị viên.</p></div><span className="login-bottom">GIỮ LÔ · Kiểm soát từng lô. Minh bạch từng mẻ.</span></main></div>;
+function businessReturnPath(next: string | null) {
+  if (!next?.startsWith('/business')) return '/business';
+  const base = 'https://business.invalid';
+  const target = new URL(next, base);
+  return target.origin === base && /^\/business(?:\/[A-Za-z0-9_-]+)*\/?$/.test(target.pathname)
+    ? target.pathname + target.search + target.hash
+    : '/business';
+}
+
+export function AuthPortal() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const submitting = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current) return;
+    const form = new FormData(event.currentTarget);
+    submitting.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: form.get('email'), password: form.get('password') }),
+      });
+      if (response.status === 429) {
+        setError('Quá nhiều lần đăng nhập. Vui lòng thử lại sau 15 phút.');
+        return;
+      }
+      if (!response.ok) throw new Error();
+      router.replace(businessReturnPath(params.get('next')));
+    } catch {
+      setError('Không thể đăng nhập. Vui lòng kiểm tra thông tin và thử lại.');
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <div className="login-page">
+    <aside className="login-story">
+      <Link href="/" aria-label="GIỮ LÔ, trang chủ"><Brand light /></Link>
+      <span className="login-story-bottom"><ShieldCheck size={22} aria-hidden="true" />Dữ liệu riêng theo tổ chức.</span>
+    </aside>
+    <main className="login-main">
+      <Link href="/" className="back-link"><ArrowLeft size={15} aria-hidden="true" />Quay về trang chủ</Link>
+      <div className="login-card">
+        <h1 className="text-3xl font-semibold">Đăng nhập GIỮ LÔ Business</h1>
+        <p>Truy cập không gian làm việc để quản lý lô trà, chất lượng, đơn hàng và truy xuất sản phẩm.</p>
+        {params.get('reason') === 'expired' && <p role="status">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</p>}
+        <form className="auth-form" onSubmit={submit}>
+          <Field label="Email công việc"><input name="email" required type="email" autoComplete="username" maxLength={254} placeholder="name@company.vn" /></Field>
+          <Field label="Mật khẩu"><input name="password" required type="password" autoComplete="current-password" maxLength={128} placeholder="Nhập mật khẩu" /></Field>
+          {error && <p className="inline-error" role="alert">{error}</p>}
+          <Button busy={busy} type="submit" className="full-width">{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}<ArrowRight size={17} aria-hidden="true" /></Button>
+        </form>
+        <p><LockKeyhole size={13} aria-hidden="true" /> Liên hệ quản trị viên của tổ chức để được cấp quyền truy cập.</p>
+      </div>
+      <footer className="auth-alternatives"><Link href="/passport">Tra cứu hộ chiếu trà</Link></footer>
+    </main>
+  </div>;
 }
 export function Users(){
  const {data}=useApp();const [open,setOpen]=useState(false);

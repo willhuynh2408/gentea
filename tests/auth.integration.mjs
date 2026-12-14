@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {provisionQA} from './helpers/provision-qa.mjs';
 const base=process.env.TEST_BASE_URL??'http://127.0.0.1:5173';
 let cookie='',checks=0;
 async function call(path,body,expected=200,method='POST'){
@@ -7,8 +8,11 @@ async function call(path,body,expected=200,method='POST'){
  if(r.headers.has('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];return b;
 }
 const suffix=crypto.randomUUID().slice(0,8),email=`admin-${suffix}@example.test`,password='GiuLo-qa-2026!';
-await call('/auth/register',{name:'QA Admin',organization:'QA Organization',email,password:'short'},400);
-await call('/auth/register',{name:'QA Admin',organization:'QA Organization',email,password},201);
+const owner={name:'QA Admin',organization:'QA Organization',email,password};
+await call('/auth/register',owner,404);
+await assert.rejects(provisionQA({...owner,password:'short'}),/12–128/);
+await provisionQA(owner);
+await call('/auth/login',{email,password});
 let s=await call('/state',undefined,200,'GET');assert.equal(s.user.is_demo,0);assert.equal(s.lots.length,0);assert.equal(s.user.role,'ADMIN');
 await call('/session',{role:'QC'},403);
 await call('/users',{name:'QA QC',email:`qc-${suffix}@example.test`,role:'QC',password},201);
@@ -27,4 +31,4 @@ await call('/state',undefined,401,'GET');
 await call('/auth/login',{email:`qc-${suffix}@example.test`,password},401);
 await call('/auth/login',{email:`qc-${suffix}@example.test`,password:'Another-password-2026'});
 s=await call('/state',undefined,200,'GET');assert.equal(s.user.role,'QC');
-console.log(`PASS: ${checks} authentication checks: registration, persistent login, password hashing/change, real membership and demo separation.`);
+console.log(`PASS: ${checks} authentication checks: closed registration, provisioned login, password hashing/change, real membership and demo separation.`);

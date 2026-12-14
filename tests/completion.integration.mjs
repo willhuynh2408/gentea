@@ -1,5 +1,6 @@
 ﻿import assert from 'node:assert/strict';
 import {test} from 'node:test';
+import {provisionQA} from './helpers/provision-qa.mjs';
 const base=process.env.TEST_BASE_URL??'http://127.0.0.1:5173';
 let checks=0;
 function client(bearer){let cookie='';return async(path,method='GET',body,expected=200)=>{
@@ -12,10 +13,15 @@ function client(bearer){let cookie='';return async(path,method='GET',body,expect
 };}
 const lot=(code,weight=20)=>({code,tea_type:'Green tea',supplier:'Integration supplier',origin:'Test origin',received_at:'2026-11-05',weight});
 const password='Completion-test-2026!';
-async function register(c,label){const email=`completion-${label}-${crypto.randomUUID()}@example.test`;await c('/auth/register','POST',{name:label,organization:'Completion '+label,email,password},201);return email;}
+async function signInNewOwner(c,label){
+ const email=`completion-${label}-${crypto.randomUUID()}@example.test`;
+ await provisionQA({name:label,organization:'Completion '+label,email,password});
+ await c('/auth/login','POST',{email,password});
+ return email;
+}
 
 test('configured document/QC gates, compensating revisions, production and public sharing',async()=>{
- const a=client(),foreign=client(),publicClient=client();await register(a,'production');await register(foreign,'foreign');
+ const a=client(),foreign=client(),publicClient=client();await signInNewOwner(a,'production');await signInNewOwner(foreign,'foreign');
  const policy={name:'Completion production',moisture_max:6,required_document_types:['SOURCE','CERTIFICATE'],criteria:[{id:'residue',label:'Residue',kind:'number',max:2,required:true}]};
  await a('/settings','PATCH',policy);
  const {id}=await a('/lots','POST',lot('COMP-LOT'),201);
@@ -47,7 +53,7 @@ test('configured document/QC gates, compensating revisions, production and publi
 });
 
 test('supplier portal rotation, organization guards, accept/reject races leave no orphan lots',async()=>{
- const a=client(),b=client(),p=client();await register(a,'portal');await register(b,'portalforeign');
+ const a=client(),b=client(),p=client();await signInNewOwner(a,'portal');await signInNewOwner(b,'portalforeign');
  const supplier=await a('/suppliers','POST',{name:'Portal supplier',region:'Test region',contact_information:'private@example.test'},201);
  const old=await a(`/suppliers/${supplier.id}/portal`,'POST',{});const link=await a(`/suppliers/${supplier.id}/portal`,'POST',{});
  const token=url=>new URL(url).pathname.split('/').at(-1);
@@ -66,7 +72,7 @@ test('supplier portal rotation, organization guards, accept/reject races leave n
 });
 
 test('real multi-role users, session invalidation, lock and bearer ERP scope/revocation',async()=>{
- const admin=client(),member=client(),other=client();await register(admin,'users');await register(other,'erpforeign');
+ const admin=client(),member=client(),other=client();await signInNewOwner(admin,'users');await signInNewOwner(other,'erpforeign');
  const email=`member-${crypto.randomUUID()}@example.test`;const user=await admin('/users','POST',{name:'Combined QC Operator',email,password,roles:['QC','OPERATOR']},201);
  await member('/auth/login','POST',{email,password});let state=await member('/state');assert.deepEqual([...state.user.roles].sort(),['OPERATOR','QC']);
  const created=await member('/lots','POST',lot('MULTI-LOT'),201);await member(`/lots/${created.id}/qc`,'POST',{moisture:5,sensory:true,contaminants:true,note:'Uses QC role'},201);

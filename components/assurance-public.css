@@ -1,0 +1,450 @@
+.assurance-public-header {
+  gap: 24px;
+}
+
+.assurance-public-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.assurance-brand-label {
+  border-inline-start: 1px solid var(--g2-line);
+  padding-inline-start: 12px;
+  color: var(--g2-muted);
+  font-size: 14px;
+}
+
+.assurance-public-header nav {
+  align-items: center;
+}
+
+.assurance-public-header nav .g2-button {
+  padding-inline: 16px;
+}
+
+.assurance-public-header .assurance-menu {
+  display: none;
+}
+
+.assurance-landing {
+  background: #f6f7f4;
+}
+
+.assurance-landing .g2-hero {
+  align-items: center;
+  gap: clamp(32px, 7vw, 104px);
+}
+
+.assurance-landing .g2-hero h1 {
+  max-width: 15ch;
+}
+
+.assurance-landing .g2-kicker,
+.assurance-passport .g2-kicker {
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.assurance-overview {
+  margin: 0;
+  padding: clamp(22px, 4vw, 40px);
+  background: #153c2b;
+  color: #fff;
+  border-radius: 8px;
+}
+
+.assurance-overview figcaption {
+  color: #dbe8dc;
+  font-size: .875rem;
+}
+
+.assurance-overview ol {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.assurance-overview li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+}
+
+.assurance-overview li + li {
+  margin-top: 20px;
+}
+
+.assurance-overview li + li::before {
+  position: absolute;
+  content: "";
+  width: 1px;
+  height: 20px;
+  inset-block-end: 100%;
+  inset-inline-start: 22px;
+  background: #869e8e;
+}
+
+.assurance-overview-icon {
+  flex: 0 0 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: #e2eade;
+  border: 1px solid #869e8e;
+  border-radius: 6px;
+}
+
+.assurance-overview li strong,
+.assurance-overview li div span {
+  display: block;
+}
+
+.assurance-overview li div span {
+  color: #dbe8dc;
+  font-size: .875rem;
+}
+
+.assurance-home-section {
+  padding-block: clamp(36px, 6vw, 72px);
+  border-top: 1px solid var(--g2-line);
+}
+
+.assurance-home-section h2 + p {
+  color: var(--g2-muted);
+  margin-top: 8px;
+}
+
+.assurance-home-section h2[id] {
+  scroll-margin-top: 24px;
+}
+
+.assurance-solutions,
+.assurance-benefits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 52px;
+  margin-block: 28px 0;
+}
+
+.assurance-solutions article + article {
+  padding-inline-start: 32px;
+  border-inline-start: 1px solid var(--g2-line);
+}
+
+.assurance-solutions h3 {
+  font-family: var(--g2-editorial-font);
+  color: var(--g2-forest);
+  font-size: 26px;
+  line-height: 1.2;
+  margin-bottom: 8px;
+}
+
+.assurance-solutions dl {
+  margin-block: 20px 10px;
+}
+
+.assurance-solutions dl div + div {
+  margin-top: 12px;
+}
+
+.assurance-solutions dt,
+.assurance-benefits dt {
+  font-weight: 650;
+  color: var(--g2-forest);
+}
+
+.assurance-solutions dd,
+.assurance-benefits dd {
+  margin: 2px 0 0;
+  color: var(--g2-muted);
+}
+
+.assurance-benefits > div {
+  border-top: 1px solid var(--g2-line);
+  padding-top: 12px;
+}
+
+.assurance-stages {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 20px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style-position: inside;
+  list-style-type: decimal-leading-zero;
+}
+
+.assurance-stages li {
+  border-top: 2px solid var(--g2-action);
+  padding-top: 12px;
+}
+
+.assurance-stages li::marker {
+  color: var(--g2-action);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.assurance-stages h3 {
+  font-size: 1rem;
+  margin-block: 8px 4px;
+}
+
+.assurance-stages p {
+  color: var(--g2-muted);
+  font-size: .9375rem;
+}
+
+.assurance-faq,
+.assurance-final {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  gap: 20px 52px;
+}
+
+.assurance-faq details {
+  border-bottom: 1px solid var(--g2-line);
+  padding-block: 3px;
+}
+
+.assurance-faq summary {
+  padding: 9px 0;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.assurance-faq details p {
+  color: var(--g2-muted);
+  margin-bottom: 12px;
+}
+
+.assurance-final {
+  align-items: center;
+}
+
+.assurance-final .g2-actions {
+  justify-content: flex-end;
+}
+
+.assurance-footer {
+  align-items: flex-start;
+}
+
+.assurance-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.assurance-footer nav a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+}
+
+.assurance-passport .g2-lookup {
+  padding-block: clamp(40px, 9vw, 104px);
+}
+
+.assurance-passport .g2-lookup h1,
+.g2-passport-article.assurance-article h1 {
+  font-size: clamp(32px, 5vw, 44px);
+  line-height: 1.18;
+}
+
+.assurance-passport .g2-lookup-form input {
+  border-color: #7b897f;
+  min-height: 44px;
+}
+
+.assurance-public-header .g2-button,
+.assurance-landing .g2-actions a,
+.assurance-passport .g2-button,
+.assurance-article .g2-secondary,
+.assurance-article .g2-link {
+  min-height: 44px;
+}
+
+.assurance-lookup-help {
+  color: var(--g2-muted);
+  font-size: .875rem;
+  margin-top: 12px;
+}
+
+.g2-passport-article.assurance-article {
+  max-width: 1080px;
+}
+
+.assurance-article .assurance-identity-header,
+.assurance-article .assurance-article-body {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.assurance-article .assurance-identity-header.has-image {
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px 40px;
+  align-items: center;
+}
+
+.assurance-article .g2-passport-image {
+  margin: 0;
+}
+
+.assurance-article .g2-passport-image img {
+  margin-inline: auto;
+  border-radius: 12px;
+}
+
+.assurance-article .g2-passport-image figcaption {
+  text-align: center;
+}
+
+.assurance-identity {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 14px;
+  margin-block: 16px 0;
+  font-size: .875rem;
+}
+
+.assurance-identity dt {
+  color: var(--g2-muted);
+}
+
+.assurance-identity dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.assurance-publication {
+  margin-top: 18px;
+  font-weight: 650;
+  font-size: .9375rem;
+  color: var(--g2-action);
+}
+
+.assurance-share {
+  margin-top: 16px;
+}
+
+.assurance-share [role="status"]:empty {
+  display: none;
+}
+
+.assurance-share-options {
+  margin-top: 8px;
+}
+
+.assurance-share-options input {
+  width: 100%;
+  margin-block: 4px 8px;
+}
+
+.assurance-article-body section + section {
+  border-top: 1px solid var(--g2-line);
+  padding-top: 28px;
+}
+
+.assurance-article-body h2 {
+  font-size: clamp(24px, 3vw, 28px);
+}
+
+.assurance-article-body h3 {
+  font-size: 1.125rem;
+  margin-bottom: 8px;
+}
+
+.assurance-article-body footer h2 {
+  font-size: 24px;
+}
+
+@media (max-width: 950px) {
+  .assurance-stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .g2-public-header.assurance-public-header {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding-block: 12px;
+  }
+
+  .assurance-public-header .assurance-menu {
+    display: inline-flex;
+    min-height: 44px;
+  }
+
+  .assurance-public-header nav {
+    display: none;
+    flex-basis: 100%;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .assurance-public-header nav[data-open="true"] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .assurance-public-header nav .g2-button {
+    margin-top: 4px;
+  }
+
+  .assurance-landing .g2-hero,
+  .assurance-solutions,
+  .assurance-faq,
+  .assurance-final,
+  .assurance-article .assurance-identity-header.has-image {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assurance-solutions article + article {
+    border-inline-start: 0;
+    border-top: 1px solid var(--g2-line);
+    padding: 24px 0 0;
+  }
+
+  .assurance-final .g2-actions {
+    justify-content: flex-start;
+  }
+
+  .assurance-footer {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 479px) {
+  .assurance-landing .g2-hero .g2-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .assurance-stages,
+  .assurance-benefits {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assurance-identity {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 3px;
+  }
+
+  .assurance-identity dd {
+    margin-bottom: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.assurance-landing, .assurance-passport) {
+    scroll-behavior: auto;
+  }
+}
