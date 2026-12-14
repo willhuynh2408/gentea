@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { TeaContours } from '../../components/tea-contours';
 import { publicCode } from '../../lib/passport-public';
 
 export const metadata = {
@@ -12,6 +13,12 @@ export default async function PassportLookup({ searchParams }: { searchParams: P
   if (value) redirect('/passport/' + value);
   const error = code === undefined ? '' : typeof code === 'string' && !code.trim() ? 'Vui lòng nhập mã hộ chiếu.' : 'Mã hộ chiếu không hợp lệ. Kiểm tra mã trên bao bì rồi thử lại.';
   return <main id="main" className="g2-public-main g2-lookup" tabIndex={-1}>
+    <TeaContours />
+    <svg className="pp-seal" viewBox="0 0 200 200" aria-hidden="true">
+      <path id="pp-seal-path" d="M100 24a76 76 0 1 1 0 152a76 76 0 1 1 0-152" fill="none" />
+      <text><textPath href="#pp-seal-path" textLength="470">HỘ CHIẾU TRÀ SỐ · GIỮ LÔ · HỘ CHIẾU TRÀ SỐ · GIỮ LÔ ·</textPath></text>
+      <path className="pp-seal-leaf" d="M70 130C62 90 90 66 134 68C136 112 110 138 70 130ZM70 130C88 108 104 96 120 84" />
+    </svg>
     <p className="g2-kicker">Hộ chiếu trà số</p>
     <h1>Khám phá hành trình của trà trong từng sản phẩm.</h1>
     <p>Nhập mã hộ chiếu hoặc quét mã QR trên bao bì để tìm hiểu nguồn gốc, hành trình sản phẩm và những câu chuyện đã được công bố.</p>

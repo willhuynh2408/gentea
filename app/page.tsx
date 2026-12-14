@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ClipboardCheck, Factory, Layers3, QrCode } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { PublicHeader } from '../components/public-navigation';
+import { TeaContours } from '../components/tea-contours';
 import '../components/assurance-public.css';
+import '../components/landing.css';
 
 export const metadata: Metadata = {
   title: 'GIỮ LÔ — Đúng lô trà, đúng đơn hàng, có bằng chứng',
@@ -59,80 +61,105 @@ const questions = [
   ['Tôi tìm hộ chiếu trà ở đâu?', 'Quét mã QR trên sản phẩm hoặc nhập mã tại trang Tra cứu hộ chiếu. Bạn có thể xem hộ chiếu đã công bố và còn hiệu lực.'],
 ];
 
-const overview = [
-  { Icon: Layers3, name: 'Lô trà', description: 'Hồ sơ nguồn gốc' },
-  { Icon: ClipboardCheck, name: 'Kiểm tra & đối chiếu', description: 'Chất lượng và tiêu chí đơn hàng' },
-  { Icon: Factory, name: 'Sản xuất', description: 'Lô thực dùng và lô thành phẩm' },
-  { Icon: QrCode, name: 'Hộ chiếu', description: 'Thông tin đã duyệt công bố' },
+const thread = [
+  ['Lô trà', 'Hồ sơ nguồn gốc'],
+  ['Kiểm tra & đối chiếu', 'Chất lượng và tiêu chí đơn hàng'],
+  ['Sản xuất', 'Lô thực dùng và lô thành phẩm'],
+  ['Hộ chiếu', 'Thông tin đã duyệt công bố'],
 ];
+
+const marquee = ['Nguồn gốc', 'Chất lượng', 'Đối chiếu', 'Cấp phát', 'Phả hệ lô', 'Hộ chiếu'];
 
 export default function Page() {
   return <div className="g2 g2-public g2-home assurance-landing">
     <a className="skip-link" href="#main">Đến nội dung chính</a>
     <PublicHeader landing />
-    <main id="main" className="g2-public-main" tabIndex={-1}>
-      <section className="g2-hero">
-        <div>
-          <p className="g2-kicker">Nền tảng quản lý lô trà & truy xuất nguồn gốc</p>
+    <main id="main" className="lp-main" tabIndex={-1}>
+      <section className="lp-hero">
+        <TeaContours />
+        <div className="lp-wrap">
+          <p className="lp-kicker">Nền tảng quản lý lô trà & truy xuất nguồn gốc</p>
           <h1>Đúng lô trà, đúng đơn hàng, có bằng chứng.</h1>
-          <p>GIỮ LÔ kết nối dữ liệu từ khi tiếp nhận lô trà đến khi tạo thành phẩm. Doanh nghiệp kiểm soát chất lượng, đối chiếu đơn hàng và ghi nhận nguyên liệu thực tế sử dụng. Người tiêu dùng tìm hiểu hành trình sản phẩm qua hộ chiếu trà số.</p>
-          <div className="g2-actions">
-            <Link href="/business" className="g2-button">Vào GIỮ LÔ Business</Link>
-            <Link href="/passport" className="g2-secondary">Tra cứu hộ chiếu trà</Link>
+          <div className="lp-hero-row">
+            <p>GIỮ LÔ kết nối dữ liệu từ khi tiếp nhận lô trà đến khi tạo thành phẩm. Doanh nghiệp kiểm soát chất lượng, đối chiếu đơn hàng và ghi nhận nguyên liệu thực tế sử dụng. Người tiêu dùng tìm hiểu hành trình sản phẩm qua hộ chiếu trà số.</p>
+            <div className="lp-actions">
+              <Link href="/business" className="lp-pill">Vào GIỮ LÔ Business<ArrowRight size={18} aria-hidden="true" /></Link>
+              <Link href="/passport" className="lp-underline">Tra cứu hộ chiếu trà</Link>
+              <a href="#quy-trinh" className="lp-down">Xem hành trình<ArrowDown size={16} aria-hidden="true" /></a>
+            </div>
           </div>
+          <figure className="lp-thread">
+            <figcaption>Từ lô nguyên liệu đến hộ chiếu thành phẩm</figcaption>
+            <ol>{thread.map(([name, description]) => <li key={name}><strong>{name}</strong><span>{description}</span></li>)}</ol>
+          </figure>
         </div>
-        <figure className="assurance-overview">
-          <figcaption>Từ lô nguyên liệu đến hộ chiếu thành phẩm</figcaption>
-          <ol>{overview.map(({ Icon, name, description }) => <li key={name}>
-            <span className="assurance-overview-icon"><Icon size={22} aria-hidden="true" /></span>
-            <div><strong>{name}</strong><span>{description}</span></div>
+      </section>
+
+      <div className="lp-band" aria-hidden="true"><div>{[0, 1].map(n => <span key={n}>{marquee.map(word => <b key={word}>{word}<i /></b>)}</span>)}</div></div>
+
+      <section className="lp-solutions" aria-labelledby="giai-phap">
+        <header className="lp-wrap lp-head">
+          <h2 id="giai-phap" tabIndex={-1}>Một nền tảng, hai trải nghiệm</h2>
+          <p>Cùng một dòng dữ liệu để vận hành và tìm hiểu sản phẩm.</p>
+        </header>
+        {solutions.map(({ name, description, capabilities, href, action }) => <article className="lp-world" key={name}>
+          <div className="lp-wrap">
+            <div className="lp-world-name">
+              <h3><span>GIỮ LÔ </span>{name.replace('GIỮ LÔ ', '')}</h3>
+              <p>{description}</p>
+              <Link href={href} className="lp-go">{action}<ArrowRight size={22} aria-hidden="true" /></Link>
+            </div>
+            <dl>{capabilities.map(([title, copy]) => <div key={title}><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
+          </div>
+        </article>)}
+      </section>
+
+      <section className="lp-journey" aria-labelledby="quy-trinh">
+        <header className="lp-wrap lp-head">
+          <h2 id="quy-trinh" tabIndex={-1}>Từ lô trà đến hộ chiếu sản phẩm</h2>
+          <p>Năm bước liên kết quyết định vận hành với bằng chứng truy xuất.</p>
+        </header>
+        <div className="lp-wrap lp-vine">
+          <div className="lp-spine" aria-hidden="true"><i /><span /></div>
+          <ol>{stages.map(([title, copy], index) => <li key={title}>
+            <b aria-hidden="true">{String(index + 1).padStart(2, '0')}</b>
+            <h3>{title}</h3><p>{copy}</p>
           </li>)}</ol>
-        </figure>
+        </div>
       </section>
-      <section className="assurance-home-section" aria-labelledby="giai-phap">
-        <h2 id="giai-phap" tabIndex={-1}>Một nền tảng, hai trải nghiệm</h2>
-        <p>Cùng một dòng dữ liệu để vận hành và tìm hiểu sản phẩm.</p>
-        <div className="assurance-solutions">{solutions.map(({ name, description, capabilities, href, action }) => <article key={name}>
-          <h3>{name}</h3>
-          <p>{description}</p>
-          <dl>{capabilities.map(([title, copy]) => <div key={title}><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
-          <Link href={href} className="g2-link">{action}</Link>
-        </article>)}</div>
-      </section>
-      <section className="assurance-home-section" aria-labelledby="quy-trinh">
-        <h2 id="quy-trinh" tabIndex={-1}>Từ lô trà đến hộ chiếu sản phẩm</h2>
-        <p>Năm bước liên kết quyết định vận hành với bằng chứng truy xuất.</p>
-        <ol className="assurance-stages">{stages.map(([title, copy]) => <li key={title}>
-          <h3>{title}</h3><p>{copy}</p>
-        </li>)}</ol>
-      </section>
-      <section className="assurance-home-section" aria-labelledby="gia-tri">
+
+      <section className="lp-values lp-wrap" aria-labelledby="gia-tri">
         <h2 id="gia-tri" tabIndex={-1}>Giá trị cho từng mắt xích</h2>
-        <dl className="assurance-benefits">{benefits.map(([audience, copy]) => <div key={audience}>
-          <dt>{audience}</dt><dd>{copy}</dd>
-        </div>)}</dl>
+        <dl>{benefits.map(([audience, copy]) => <div key={audience}><dt>{audience}</dt><dd>{copy}</dd></div>)}</dl>
       </section>
-      <section className="assurance-home-section assurance-faq" aria-labelledby="faq">
+
+      <section className="lp-faq lp-wrap" aria-labelledby="faq">
         <h2 id="faq">Câu hỏi thường gặp</h2>
-        <div>{questions.map(([question, answer]) => <details key={question}>
+        <div>{questions.map(([question, answer]) => <details key={question} name="faq">
           <summary>{question}</summary><p>{answer}</p>
         </details>)}</div>
       </section>
-      <section className="assurance-home-section assurance-final" aria-labelledby="bat-dau">
-        <div><h2 id="bat-dau">Bắt đầu từ thông tin của từng lô trà</h2>
-          <p>Quản lý lô và đơn hàng trong Business, hoặc khám phá hành trình sản phẩm với Passport.</p></div>
-        <div className="g2-actions">
-          <Link href="/login" className="g2-button">Đăng nhập Business</Link>
-          <Link href="/passport" className="g2-link">Tra cứu hộ chiếu</Link>
+
+      <section className="lp-final" aria-labelledby="bat-dau">
+        <TeaContours />
+        <div className="lp-wrap">
+          <h2 id="bat-dau">Bắt đầu từ thông tin của từng lô trà</h2>
+          <p>Quản lý lô và đơn hàng trong Business, hoặc khám phá hành trình sản phẩm với Passport.</p>
+          <div className="lp-actions">
+            <Link href="/login" className="lp-pill">Đăng nhập Business<ArrowRight size={18} aria-hidden="true" /></Link>
+            <Link href="/passport" className="lp-underline">Tra cứu hộ chiếu</Link>
+          </div>
         </div>
       </section>
     </main>
-    <footer className="g2-public-footer assurance-footer">
-      <div><strong>GIỮ LÔ</strong><p>Đúng lô trà, đúng đơn hàng, có bằng chứng.</p><small>© {new Date().getFullYear()} GIỮ LÔ.</small></div>
+    <footer className="lp-footer lp-wrap">
+      <div><strong>GIỮ LÔ</strong><p>Đúng lô trà, đúng đơn hàng, có bằng chứng.</p></div>
       <nav aria-label="Liên kết cuối trang">
         <a href="#giai-phap">Giải pháp</a><a href="#quy-trinh">Quy trình</a>
         <Link href="/business">GIỮ LÔ Business</Link><Link href="/passport">GIỮ LÔ Passport</Link>
       </nav>
+      <small>© {new Date().getFullYear()} GIỮ LÔ.</small>
+      <span className="lp-wordmark" aria-hidden="true">GIỮ LÔ</span>
     </footer>
   </div>;
 }

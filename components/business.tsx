@@ -14,6 +14,7 @@ import { AllocationRecord, AllocationsIndex, NewOrder, OrderRecord, OrdersIndex 
 import { GenealogyRecord, ProductionIndex, ProductionRecord, productionState } from './business-production';
 import { NewPassport, PassportRecord, PassportsIndex } from './business-passports';
 import { ActivityIndex, SettingsWorkspace, WorkOverview } from './business-workspace';
+import './business.css';
 
 const groups = [
   { items: [{ path: '', label: 'Tổng quan', icon: Inbox }] },

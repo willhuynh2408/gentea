@@ -32,7 +32,7 @@ export function WorkOverview({ actor }: { actor: BusinessActor }) {
       <div className="g2-overview-meta"><p className="g2-muted">Cập nhật <time dateTime={data.updatedAt}>{timeLabel(data.updatedAt)}</time></p>
         <button type="button" className="g2-link" onClick={refresh}>Làm mới số liệu</button></div>
       <ul className="g2-operations-counts" aria-label="Chỉ số vận hành">
-        {metrics.map(({ key, label, path }) => <li key={key}>
+        {metrics.map(({ key, label, path }) => <li key={key} data-zero={!data.counts[key] || undefined}>
           <Link href={'/business' + path}><strong>{data.counts[key]}</strong><span>{label}</span></Link>
         </li>)}
       </ul>

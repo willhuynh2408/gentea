@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { PublicHeader } from '../../components/public-navigation';
 import '../../components/assurance-public.css';
+import '../../components/passport.css';
 
 export default function PassportLayout({ children }: { children: ReactNode }) {
   return <div className="g2 g2-public assurance-passport">

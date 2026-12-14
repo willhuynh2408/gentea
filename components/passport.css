@@ -1,0 +1,122 @@
+/* Hộ chiếu trà: con dấu, sổ ghi chép, đường kẻ. Không thẻ, không hộp. */
+
+.g2.assurance-passport { display: flex; flex-direction: column; background: var(--cream); overflow-x: clip; }
+.assurance-passport .g2-public-header { width: min(1220px, 100% - 48px); min-height: 88px; }
+.assurance-passport .g2-public-footer { width: min(1220px, 100% - 48px); margin-top: auto; }
+.assurance-passport h1,
+.assurance-passport h2,
+.assurance-passport h3 { text-wrap: balance; overflow-wrap: break-word; }
+
+/* trang tra cứu */
+.assurance-passport .g2-lookup {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  flex: 1;
+  min-height: min(760px, calc(100svh - 88px));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--dark);
+  color: #e7eddf;
+  padding: 72px max(24px, (100% - 1220px) / 2);
+}
+.assurance-passport .g2-lookup > :not(svg) { position: relative; max-width: 660px; }
+.assurance-passport .g2-lookup .g2-kicker { color: var(--gold); letter-spacing: .16em; font-size: 12px; }
+.assurance-passport .g2-lookup h1 { font-family: var(--display); font-weight: 450; color: #f4f4e7; font-size: clamp(36px, 5.4vw, 74px); line-height: 1.18; margin: 18px 0 22px; }
+.assurance-passport .g2-lookup > p { color: #b9cbbd; line-height: 1.85; }
+.assurance-passport .g2-lookup-form { margin-top: 48px; width: 100%; }
+.assurance-passport .g2-lookup-form label { color: var(--gold); font-size: 13px; }
+.assurance-passport .g2-lookup-form > div { align-items: flex-end; gap: 16px; }
+.g2.assurance-passport .g2-lookup-form input[name="code"] {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid #ffffff55;
+  border-radius: 0;
+  color: #f4f4e7;
+  font: 450 clamp(20px, 2.6vw, 30px)/1.6 var(--display);
+  padding: 8px 0;
+  flex: 1 1 260px;
+  transition: border-color .25s;
+}
+.g2.assurance-passport .g2-lookup-form input[name="code"]::placeholder { color: #7d9a89; }
+.g2.assurance-passport .g2-lookup-form input[name="code"]:focus { border-color: var(--gold); }
+.assurance-passport .g2-lookup .g2-button { background: var(--gold); border-color: var(--gold); color: var(--dark); border-radius: 99px; min-height: 52px; padding-inline: 30px; }
+.assurance-passport .g2-lookup > .g2-button,
+.assurance-passport .g2-lookup > .g2-link { margin-top: 28px; }
+.assurance-passport .g2-lookup > .g2-link { color: var(--gold); }
+.assurance-passport .g2-lookup .assurance-lookup-help { color: #93ab9b; margin-top: 18px; }
+.assurance-passport .g2-lookup .g2-error { background: transparent; border-color: #f0b9ad; color: #f0b9ad; }
+.assurance-passport .g2-lookup .tea-contours { right: -38%; }
+@media (max-width: 767px) { .assurance-passport .assurance-public-header .assurance-menu { margin-left: auto; } }
+
+.pp-seal { position: absolute; width: min(360px, 28vw); right: max(24px, (100% - 1220px) / 2); top: 50%; translate: 0 -50%; fill: #e8d5a9; font-size: 14px; font-weight: 600; animation: pp-turn 60s linear infinite; pointer-events: none; }
+.pp-seal-leaf { fill: none; stroke: #e8d5a9; stroke-width: 1.6; }
+@keyframes pp-turn { to { rotate: 360deg; } }
+
+/* bài hộ chiếu */
+.assurance-passport .g2-passport-article.assurance-article,
+.g2-passport-article.assurance-article { max-width: none; width: min(1120px, 100% - 48px); margin-inline: auto; }
+.assurance-article .assurance-identity-header { max-width: none; border-bottom: 2px solid var(--dark); padding-bottom: 48px; }
+.assurance-article .assurance-identity-header.has-image { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px 72px; }
+.g2-passport-article.assurance-article h1 { font-family: var(--display); font-weight: 450; color: var(--dark); font-size: clamp(38px, 5.6vw, 76px); line-height: 1.16; margin: 12px 0 18px; }
+.assurance-article .g2-kicker { color: var(--gold); letter-spacing: .16em; font-size: 12px; text-transform: uppercase; }
+.assurance-article .assurance-identity { display: block; margin-top: 28px; border-top: 1px solid var(--border); }
+.assurance-article .assurance-identity dt { float: left; clear: left; padding: 12px 0; }
+.assurance-article .assurance-identity dd { padding: 12px 0; border-bottom: 1px solid var(--border); text-align: right; overflow-wrap: anywhere; padding-left: 140px; }
+.assurance-article .g2-origin-lead { font: italic 400 clamp(20px, 2.4vw, 28px)/1.5 var(--display); margin-top: 24px; }
+.assurance-article .assurance-publication { display: flex; align-items: center; gap: 10px; }
+.assurance-article .assurance-publication::before { content: ''; width: 14px; height: 14px; background: var(--primary); border-radius: 0 100% 0 100%; }
+.assurance-article .g2-secondary { border-radius: 99px; background: transparent; padding-inline: 22px; }
+.assurance-article .g2-passport-image img { border-radius: 0 18% 0 18%; }
+.assurance-article .g2-passport-image figcaption { font-size: 13px; margin-top: 14px; }
+
+.assurance-article .assurance-article-body { max-width: none; }
+.assurance-article-body > section,
+.assurance-article-body > footer { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); column-gap: 64px; align-content: start; align-items: start; padding-block: 56px; margin: 0; }
+.assurance-article-body > section + section { border-top: 1px solid var(--border); padding-top: 56px; }
+.assurance-article-body > section > h2,
+.assurance-article-body > footer > h2 { grid-column: 1; grid-row: 1 / span 12; }
+.assurance-article-body > section > :not(h2),
+.assurance-article-body > footer > :not(h2) { grid-column: 2; }
+.g2-passport-article .assurance-article-body h2 { font-family: var(--display); font-weight: 450; color: var(--dark); font-size: clamp(24px, 2.8vw, 36px); line-height: 1.35; margin: 0; }
+.assurance-article-body h3 { font-family: var(--display); font-weight: 450; font-size: 24px; color: var(--primary); }
+.assurance-article .g2-editorial-text { font-size: 17px; line-height: 1.95; }
+.assurance-article .g2-summary { border-top: 0; }
+.assurance-article .g2-summary > div { grid-template-columns: minmax(0, 1fr); gap: 4px; border: 0; padding: 0; }
+.assurance-article .g2-summary dd { margin: 0; font: italic 400 clamp(22px, 2.6vw, 30px)/1.5 var(--display); color: var(--dark); }
+.assurance-article .g2-journey { border-inline-start: 1px solid var(--gold); margin: 20px 0 0 7px; padding-left: 34px; }
+.assurance-article .g2-journey li { position: relative; }
+.assurance-article .g2-journey li + li { margin-top: 36px; }
+.assurance-article .g2-journey li::before { content: ''; position: absolute; left: -42px; top: 6px; width: 15px; height: 15px; background: var(--primary); border-radius: 0 100% 0 100%; }
+.assurance-article .g2-journey li:last-child::before { background: var(--gold); }
+.assurance-article .g2-journey time { font: italic 400 15px/1.6 var(--display); }
+.assurance-article .g2-journey strong { font: 500 20px/1.5 var(--display); color: var(--dark); }
+.assurance-article-body > footer { border-top: 2px solid var(--dark); }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .assurance-article-body > section,
+    .assurance-article .g2-journey li { animation: pp-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+@keyframes pp-reveal { from { opacity: 0; translate: 0 32px; } }
+
+@media (max-width: 800px) {
+  .pp-seal { width: 130px; right: -30px; top: 24px; translate: none; opacity: .5; }
+  .assurance-article .assurance-identity-header.has-image,
+  .assurance-article-body > section,
+  .assurance-article-body > footer { grid-template-columns: minmax(0, 1fr); }
+  .assurance-article-body > section > h2,
+  .assurance-article-body > footer > h2 { grid-row: auto; margin-bottom: 18px; }
+  .assurance-article-body > section > :not(h2),
+  .assurance-article-body > footer > :not(h2) { grid-column: 1; }
+  .assurance-article-body > section,
+  .assurance-article-body > section + section,
+  .assurance-article-body > footer { padding-block: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pp-seal, .assurance-passport .tea-contours path { animation: none; }
+}

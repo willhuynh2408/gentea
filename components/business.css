@@ -1,0 +1,107 @@
+/* Không gian Business: sổ cái của xưởng trà. Nét kẻ thay cho hộp. */
+
+.g2.g2-business { background: var(--cream); overflow-wrap: break-word; }
+.g2-business .g2-main { padding: 40px clamp(16px, 4vw, 56px) 80px; width: 100%; }
+
+/* cột điều hướng */
+.g2-business .g2-sidebar { background: var(--dark); color: #dfe8dc; border: 0; padding: 26px 16px; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; }
+.g2-business .g2-sidebar .brand { color: #f4f4e7; }
+.g2-business .g2-sidebar .brand-mark { color: #d6bc85; border-color: #6c8263; }
+.g2-business .g2-navigation-group p { color: var(--gold); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+.g2-business .g2-navigation-group a { position: relative; border: 0; padding-left: 10px; transition: translate .2s, color .2s; }
+.g2-business .g2-navigation-group a:hover { translate: 4px 0; color: #fff; text-decoration: none; }
+.g2-business .g2-navigation-group a[aria-current] { background: none; color: #f4f4e7; box-shadow: inset 0 -1px var(--gold); }
+.g2-business .g2-navigation-group a[aria-current]::after { content: ''; margin-left: auto; width: 13px; height: 13px; background: var(--gold); border-radius: 0 100% 0 100%; }
+.g2-business .g2-mobile-drawer { background: var(--cream); border: 0; border-right: 2px solid var(--gold); }
+.g2-business .g2-mobile-drawer a[aria-current] { color: var(--primary); }
+
+.g2-business .g2-business-header { min-height: 72px; padding-inline: clamp(16px, 4vw, 56px); border-color: var(--border); }
+
+/* tiêu đề và mục */
+.g2-business h1,
+.g2-business h2,
+.g2-business h3 { font-family: var(--display); font-weight: 450; color: var(--dark); text-wrap: balance; }
+.g2-business .g2-page-head { align-items: flex-end; margin-bottom: 32px; }
+.g2-business h1 { font-size: clamp(32px, 4vw, 52px); line-height: 1.22; }
+.g2-business .g2-section { margin-top: 56px; border-top: 1px solid var(--dark); padding-top: 24px; }
+.g2-business .g2-section h2 { font-size: 24px; margin-bottom: 16px; }
+.g2-business .g2-section h3 { font-size: 19px; margin-bottom: 8px; }
+
+/* nút */
+.g2-business .g2-button,
+.g2-business .g2-secondary,
+.g2-business .g2-danger,
+.g2 .g2-dialog :is(.g2-button, .g2-secondary, .g2-danger) { border-radius: 99px; padding-inline: 22px; transition: background .2s, color .2s, translate .15s; }
+.g2-business .g2-secondary,
+.g2-business .g2-danger { background: transparent; }
+.g2-business .g2-secondary:hover { background: var(--light); }
+.g2-business .g2-danger:hover { background: #a2272c; color: #fff; }
+.g2-business :is(.g2-button, .g2-secondary, .g2-danger):not(:disabled):active { translate: 0 1px; }
+.g2-business button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ô nhập: chỉ còn đường chân */
+.g2.g2-business input:not([type=checkbox], [type=radio], [type=file]),
+.g2.g2-business select,
+.g2.g2-business textarea { background-color: transparent; border: 0; border-bottom: 1px solid #75837a; border-radius: 0; padding-inline: 0; transition: border-color .2s, box-shadow .2s; }
+.g2.g2-business textarea { border-left: 2px solid var(--border); padding-left: 12px; }
+.g2.g2-business :is(input, select, textarea):focus { border-bottom-color: var(--primary); box-shadow: 0 1px var(--primary); }
+.g2.g2-business input[type=checkbox] { accent-color: var(--primary); width: 18px; height: 18px; }
+.g2-business .g2-form { gap: 20px; }
+.g2-business .g2-form > :is(.g2-button, .g2-secondary, .g2-danger) { width: fit-content; }
+.g2-business .g2-form-grid { gap: 20px 32px; }
+.g2-business .g2-toolbar { gap: 16px 28px; margin-bottom: 28px; }
+.g2-business .g2-toolbar label { min-width: 150px; font-size: 12px; color: var(--muted); }
+
+/* chỉ số: con số lớn, không ô */
+.g2-business .g2-operations-counts { list-style: none; padding: 0; border: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 32px; margin-block: 28px 0; }
+.g2-business .g2-operations-counts > * { border: 0; border-top: 1px solid var(--dark); padding: 14px 0 0; background: linear-gradient(var(--gold), var(--gold)) left top / 0 3px no-repeat; transition: background-size .35s; }
+.g2-business .g2-operations-counts > *:hover { background-size: 100% 3px; }
+.g2-business .g2-operations-counts a:hover { text-decoration: none; }
+.g2-business .g2-operations-counts strong { font: 400 clamp(52px, 5.6vw, 76px)/1.05 var(--display); color: var(--dark); }
+.g2-business .g2-operations-counts [data-zero] strong { color: #a9b6ac; }
+.g2-business .g2-operations-counts span { font-size: 13px; color: var(--muted); }
+
+/* bảng sổ cái */
+.g2-business .g2-scroll-table { border: 0; }
+.g2-business .g2-table th { background: transparent; border-bottom: 2px solid var(--dark); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.g2-business .g2-table th,
+.g2-business .g2-table td { padding: 16px 14px; }
+.g2-business .g2-table :is(th, td):first-child { padding-left: 4px; }
+.g2-business .g2-table td { border-bottom: 1px solid var(--border); }
+.g2-business .g2-table tbody tr { transition: background .2s; }
+.g2-business .g2-table tbody tr:hover { background: var(--light); }
+.g2-business .g2-table tr:last-child td { border-bottom: 1px solid var(--border); }
+
+.g2 .g2-status { display: inline-flex; align-items: center; gap: 7px; background: none; padding: 0; border-radius: 0; color: #56665c; font-size: 13px; }
+.g2 .g2-status::before { content: ''; flex: 0 0 9px; height: 9px; background: currentColor; border-radius: 0 100% 0 100%; }
+.g2 .g2-status.good { background: none; color: #24653d; }
+.g2 .g2-status.bad { background: none; color: #a2272c; }
+.g2 .g2-status.wait { background: none; color: #78520b; }
+.g2 .g2-status.info { background: none; color: #20577a; }
+
+.g2-business .g2-summary { border-color: var(--dark); }
+.g2-business .g2-summary > div { padding-block: 14px; }
+.g2-business .g2-summary dd { margin: 0; font-weight: 550; }
+.g2-business .g2-empty { border: 0; padding: 28px 0; font: italic 400 18px/1.6 var(--display); }
+.g2-business .g2-empty::before { content: ''; display: inline-block; width: 16px; height: 16px; margin-right: 12px; border: 1px solid var(--primary); border-radius: 0 100% 0 100%; vertical-align: -2px; }
+.g2-business .g2-notice { background: none; border: 0; border-block: 1px solid var(--gold); padding: 10px 0; max-width: none; }
+.g2-business .g2-error { background: none; }
+.g2-business .g2-details { border-color: var(--border); }
+.g2 .g2-dialog { border: 0; border-top: 3px solid var(--gold); border-radius: 0 28px 0 28px; background: var(--cream); padding: 28px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .g2-business .g2-operations-counts > * { animation: bz-in .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .g2-business .g2-operations-counts > :nth-child(2) { animation-delay: .05s; }
+  .g2-business .g2-operations-counts > :nth-child(3) { animation-delay: .1s; }
+  .g2-business .g2-operations-counts > :nth-child(4) { animation-delay: .15s; }
+  .g2-business .g2-operations-counts > :nth-child(5) { animation-delay: .2s; }
+  .g2-business .g2-operations-counts > :nth-child(6) { animation-delay: .25s; }
+  .g2-business .g2-operations-counts > :nth-child(7) { animation-delay: .3s; }
+}
+@keyframes bz-in { from { opacity: 0; translate: 0 18px; } }
+
+@media (max-width: 660px) {
+  .g2-business .g2-operations-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
+  .g2-business .g2-page-head { align-items: flex-start; }
+  .g2-business .g2-main { padding-top: 24px; }
+}
