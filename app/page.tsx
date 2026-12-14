@@ -2,7 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 import { PublicHeader } from '../components/public-navigation';
+import { SiteFooter } from '../components/site-footer';
 import { TeaContours } from '../components/tea-contours';
+import { SlowReveal } from '../components/slow-reveal';
+import { TeaLine } from '../components/tea-line';
+import { TeaSpecimen } from '../components/tea-specimen';
+import { ValueChain } from '../components/value-chain';
 import '../components/assurance-public.css';
 import '../components/landing.css';
 
@@ -45,12 +50,12 @@ const solutions = [
 ];
 
 const benefits = [
-  ['Hợp tác xã & nhà cung cấp', 'Gắn nguồn gốc với từng lô và biết nội dung nào cần bổ sung.'],
-  ['QC/QA', 'Lưu kết quả kiểm tra, quyết định xử lý và căn cứ của từng quyết định.'],
-  ['Kho & quản lý đơn hàng', 'Biết lô nào phù hợp, lượng còn khả dụng và cấp phát nào chờ duyệt.'],
-  ['Xưởng sản xuất', 'Đối chiếu lượng được cấp với nguyên liệu thực tế sử dụng.'],
-  ['Thương hiệu', 'Quản lý nội dung truy xuất công khai dựa trên phả hệ đã xác nhận.'],
-  ['Người tiêu dùng', 'Tìm hiểu nguồn gốc và câu chuyện qua thông tin đã công bố.'],
+  { audience: 'Hợp tác xã & nhà cung cấp', question: 'Hồ sơ lô của mình còn thiếu gì?', answer: 'Gắn nguồn gốc với từng lô và biết nội dung nào cần bổ sung.' },
+  { audience: 'QC/QA', question: 'Vì sao lô này được dùng, hay bị giữ lại?', answer: 'Lưu kết quả kiểm tra, quyết định xử lý và căn cứ của từng quyết định.' },
+  { audience: 'Kho & quản lý đơn hàng', question: 'Đơn này lấy lô nào, còn đủ không?', answer: 'Biết lô nào phù hợp, lượng còn khả dụng và cấp phát nào chờ duyệt.' },
+  { audience: 'Xưởng sản xuất', question: 'Mẻ này dùng đúng lượng được cấp chưa?', answer: 'Đối chiếu lượng được cấp với nguyên liệu thực tế sử dụng.' },
+  { audience: 'Thương hiệu', question: 'Mình được kể điều gì với khách?', answer: 'Quản lý nội dung truy xuất công khai dựa trên phả hệ đã xác nhận.' },
+  { audience: 'Người tiêu dùng', question: 'Gói trà này từ đâu tới?', answer: 'Tìm hiểu nguồn gốc và câu chuyện qua thông tin đã công bố.' },
 ];
 
 const questions = [
@@ -61,15 +66,6 @@ const questions = [
   ['Tôi tìm hộ chiếu trà ở đâu?', 'Quét mã QR trên sản phẩm hoặc nhập mã tại trang Tra cứu hộ chiếu. Bạn có thể xem hộ chiếu đã công bố và còn hiệu lực.'],
 ];
 
-const thread = [
-  ['Lô trà', 'Hồ sơ nguồn gốc'],
-  ['Kiểm tra & đối chiếu', 'Chất lượng và tiêu chí đơn hàng'],
-  ['Sản xuất', 'Lô thực dùng và lô thành phẩm'],
-  ['Hộ chiếu', 'Thông tin đã duyệt công bố'],
-];
-
-const marquee = ['Nguồn gốc', 'Chất lượng', 'Đối chiếu', 'Cấp phát', 'Phả hệ lô', 'Hộ chiếu'];
-
 export default function Page() {
   return <div className="g2 g2-public g2-home assurance-landing">
     <a className="skip-link" href="#main">Đến nội dung chính</a>
@@ -77,7 +73,8 @@ export default function Page() {
     <main id="main" className="lp-main" tabIndex={-1}>
       <section className="lp-hero">
         <TeaContours />
-        <div className="lp-wrap">
+        <div className="lp-wrap lp-hero-grid">
+          <div>
           <p className="lp-kicker">Nền tảng quản lý lô trà & truy xuất nguồn gốc</p>
           <h1>Đúng lô trà, đúng đơn hàng, có bằng chứng.</h1>
           <div className="lp-hero-row">
@@ -88,17 +85,15 @@ export default function Page() {
               <a href="#quy-trinh" className="lp-down">Xem hành trình<ArrowDown size={16} aria-hidden="true" /></a>
             </div>
           </div>
-          <figure className="lp-thread">
-            <figcaption>Từ lô nguyên liệu đến hộ chiếu thành phẩm</figcaption>
-            <ol>{thread.map(([name, description]) => <li key={name}><strong>{name}</strong><span>{description}</span></li>)}</ol>
-          </figure>
+          </div>
+          <TeaSpecimen />
         </div>
       </section>
 
-      <div className="lp-band" aria-hidden="true"><div>{[0, 1].map(n => <span key={n}>{marquee.map(word => <b key={word}>{word}<i /></b>)}</span>)}</div></div>
+      <TeaLine />
 
       <section className="lp-solutions" aria-labelledby="giai-phap">
-        <header className="lp-wrap lp-head">
+        <header className="lp-wrap lp-head" data-reveal>
           <h2 id="giai-phap" tabIndex={-1}>Một nền tảng, hai trải nghiệm</h2>
           <p>Cùng một dòng dữ liệu để vận hành và tìm hiểu sản phẩm.</p>
         </header>
@@ -109,28 +104,33 @@ export default function Page() {
               <p>{description}</p>
               <Link href={href} className="lp-go">{action}<ArrowRight size={22} aria-hidden="true" /></Link>
             </div>
-            <dl>{capabilities.map(([title, copy]) => <div key={title}><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
+            <dl>{capabilities.map(([title, copy]) => <div key={title} data-reveal><dt>{title}</dt><dd>{copy}</dd></div>)}</dl>
           </div>
         </article>)}
       </section>
 
       <section className="lp-journey" aria-labelledby="quy-trinh">
-        <header className="lp-wrap lp-head">
+        <header className="lp-wrap lp-head" data-reveal>
           <h2 id="quy-trinh" tabIndex={-1}>Từ lô trà đến hộ chiếu sản phẩm</h2>
           <p>Năm bước liên kết quyết định vận hành với bằng chứng truy xuất.</p>
         </header>
         <div className="lp-wrap lp-vine">
           <div className="lp-spine" aria-hidden="true"><i /><span /></div>
-          <ol>{stages.map(([title, copy], index) => <li key={title}>
+          <ol>{stages.map(([title, copy], index) => <li key={title} data-reveal>
             <b aria-hidden="true">{String(index + 1).padStart(2, '0')}</b>
             <h3>{title}</h3><p>{copy}</p>
           </li>)}</ol>
         </div>
       </section>
 
-      <section className="lp-values lp-wrap" aria-labelledby="gia-tri">
-        <h2 id="gia-tri" tabIndex={-1}>Giá trị cho từng mắt xích</h2>
-        <dl>{benefits.map(([audience, copy]) => <div key={audience}><dt>{audience}</dt><dd>{copy}</dd></div>)}</dl>
+      <section className="lp-values" aria-labelledby="gia-tri">
+        <div className="lp-wrap">
+          <header className="lp-head" data-reveal>
+            <h2 id="gia-tri" tabIndex={-1}>Giá trị cho từng mắt xích</h2>
+            <p>Mỗi người giữ một mắt xích và có một câu hỏi riêng. Chọn một vòng để xem câu trả lời.</p>
+          </header>
+          <ValueChain values={benefits} />
+        </div>
       </section>
 
       <section className="lp-faq lp-wrap" aria-labelledby="faq">
@@ -142,7 +142,7 @@ export default function Page() {
 
       <section className="lp-final" aria-labelledby="bat-dau">
         <TeaContours />
-        <div className="lp-wrap">
+        <div className="lp-wrap" data-reveal>
           <h2 id="bat-dau">Bắt đầu từ thông tin của từng lô trà</h2>
           <p>Quản lý lô và đơn hàng trong Business, hoặc khám phá hành trình sản phẩm với Passport.</p>
           <div className="lp-actions">
@@ -152,14 +152,7 @@ export default function Page() {
         </div>
       </section>
     </main>
-    <footer className="lp-footer lp-wrap">
-      <div><strong>GIỮ LÔ</strong><p>Đúng lô trà, đúng đơn hàng, có bằng chứng.</p></div>
-      <nav aria-label="Liên kết cuối trang">
-        <a href="#giai-phap">Giải pháp</a><a href="#quy-trinh">Quy trình</a>
-        <Link href="/business">GIỮ LÔ Business</Link><Link href="/passport">GIỮ LÔ Passport</Link>
-      </nav>
-      <small>© {new Date().getFullYear()} GIỮ LÔ.</small>
-      <span className="lp-wordmark" aria-hidden="true">GIỮ LÔ</span>
-    </footer>
+    <SiteFooter />
+    <SlowReveal />
   </div>;
 }

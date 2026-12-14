@@ -32,22 +32,6 @@
   text-transform: uppercase;
 }
 
-.assurance-footer {
-  align-items: flex-start;
-}
-
-.assurance-footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 20px;
-}
-
-.assurance-footer nav a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-}
-
 .assurance-passport .g2-lookup {
   padding-block: clamp(40px, 9vw, 104px);
 }
@@ -167,10 +151,6 @@
 }
 
 @media (max-width: 767px) {
-  .assurance-footer {
-    flex-direction: column;
-  }
-
   .g2-public-header.assurance-public-header {
     flex-flow: row wrap;
     align-items: center;

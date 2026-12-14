@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {ArrowLeft,ArrowRight,LockKeyhole,Plus,UsersRound,KeyRound,ShieldCheck} from 'lucide-react';
 import {Brand,Button,Field,PageHeader,SectionTitle,Modal,roles,Empty} from './ui';
 import {useApp} from './context';
+import {TeaSprig} from './tea-specimen';
 
 function businessReturnPath(next: string | null) {
   if (!next?.startsWith('/business')) return '/business';
@@ -52,6 +53,7 @@ export function AuthPortal() {
   return <div className="login-page">
     <aside className="login-story">
       <Link href="/" aria-label="GIỮ LÔ, trang chủ"><Brand light /></Link>
+      <svg className="sp-art login-sprig" viewBox="24 56 560 564" aria-hidden="true"><TeaSprig /></svg>
       <span className="login-story-bottom"><ShieldCheck size={22} aria-hidden="true" />Dữ liệu riêng theo tổ chức.</span>
     </aside>
     <main className="login-main">

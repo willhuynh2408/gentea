@@ -1,0 +1,58 @@
+/* Sáu vòng móc vào nhau; chọn vòng nào thì nghe câu hỏi của người ở mắt xích đó. */
+.vc-chain { display: flex; justify-content: center; margin-top: 40px; }
+.vc-chain button { flex: 1 1 0; min-width: 0; max-width: 200px; display: flex; flex-direction: column; align-items: center; gap: 14px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); }
+.vc-chain i { position: relative; display: grid; place-items: center; width: calc(100% + 20px); height: 104px; border: 6px solid #2f654c40; border-radius: 99px; transition: border-color .8s, background .8s; }
+.vc-chain button:nth-child(even) i { height: 76px; margin-block: 14px; border-width: 4px; }
+.vc-chain svg { width: 58px; height: 58px; fill: none; stroke: var(--primary); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; transition: stroke .8s; }
+.vc-chain span { font-size: 14px; line-height: 1.5; padding-inline: 12px; text-wrap: balance; transition: color .6s; }
+.vc-chain button:hover i { border-color: var(--primary); }
+.vc-chain button[aria-selected="true"] { color: var(--dark); }
+.vc-chain button[aria-selected="true"] i { background: var(--dark); border-color: var(--gold); z-index: 1; }
+.vc-chain button[aria-selected="true"] svg { stroke: #e8d5a9; }
+.vc-chain button[aria-selected="true"] span { font-weight: 700; }
+.vc button:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+
+.vc-stage { min-height: 320px; display: grid; align-items: center; margin-top: 20px; }
+.vc-panel { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: 32px clamp(32px, 7vw, 100px); align-items: center; }
+.vc-panel[hidden] { display: none; }
+.vc-art { width: min(270px, 100%); height: auto; justify-self: center; fill: none; stroke: var(--primary); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.vc-art path { stroke-dasharray: 1; animation: vc-ink 2.8s ease backwards; }
+.vc-art path:nth-child(2) { animation-delay: .3s; }
+.vc-art path:nth-child(3) { animation-delay: .6s; }
+.vc-art path:nth-child(4) { animation-delay: .9s; }
+@keyframes vc-ink { from { stroke-dashoffset: 1; } }
+.vc-panel > div { animation: vc-in 1.4s ease backwards; }
+@keyframes vc-in { from { opacity: 0; translate: 0 14px; } }
+.vc .vc-who { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--primary); }
+.vc .vc-question { font: italic 350 clamp(30px, 4.4vw, 62px)/1.28 var(--display); color: var(--dark); margin-top: 14px; text-wrap: balance; }
+.vc .vc-answer { font-size: clamp(17px, 1.6vw, 21px); line-height: 1.8; color: var(--text); max-width: 46ch !important; margin-top: 24px; padding-left: 62px; position: relative; }
+.vc-answer::before { content: ''; position: absolute; left: 0; top: .9em; width: 44px; height: 1px; background: var(--primary); }
+
+.vc-controls { display: flex; align-items: center; gap: 24px; margin-top: 24px; }
+.vc-controls button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--dark); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.vc-progress { flex: 1; height: 1px; background: #2f654c38; }
+/* 10 giây mỗi mắt xích; dừng lại khi người đọc rê chuột hoặc đang thao tác */
+.vc-progress i { display: block; height: 3px; margin-top: -1px; background: var(--primary); transform-origin: left; animation: vc-fill 10s linear forwards; }
+.vc:hover .vc-progress i,
+.vc:focus-within .vc-progress i { animation-play-state: paused; }
+@keyframes vc-fill { from { transform: scaleX(0); } }
+
+@media (max-width: 800px) {
+  .vc-chain { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 0; margin-top: 36px; }
+  .vc-chain button { max-width: none; justify-content: flex-start; }
+  .vc-chain i,
+  .vc-chain button:nth-child(even) i { height: 68px; margin: 0; border-width: 4px; width: calc(100% + 8px); }
+  .vc-chain svg { width: 40px; height: 40px; stroke-width: 8; }
+  .vc-chain span { font-size: 12px; padding-inline: 6px; }
+  .vc-stage { min-height: 520px; margin-top: 32px; }
+  .vc-panel { grid-template-columns: minmax(0, 1fr); }
+  .vc-art { width: 180px; }
+  .vc .vc-answer { padding-left: 0; }
+  .vc-answer::before { display: none; }
+  .vc-controls { flex-wrap: wrap; justify-content: space-between; }
+  .vc-progress { order: -1; flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vc-art path, .vc-panel > div, .vc-progress i { animation: none; }
+  .vc-controls button:first-child { visibility: hidden; }
+}

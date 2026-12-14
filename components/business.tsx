@@ -111,7 +111,7 @@ export function BusinessShell({ segments }: { segments: string[] }) {
   const closeNavigation = () => mobileNavigation.current?.close();
   return <div className="g2 g2-business">
     <a className="skip-link" href="#main">Đến nội dung chính</a>
-    <aside className="g2-sidebar"><Link href="/business" aria-label="GIỮ LÔ Business"><Brand /></Link><Navigation actor={actor} active={active} /></aside>
+    <aside className="g2-sidebar"><Link href="/" aria-label="GIỮ LÔ, trang chủ"><Brand /></Link><Navigation actor={actor} active={active} /></aside>
     <div className="g2-workspace">
       <header className="g2-business-header">
         <button className="g2-secondary g2-mobile-trigger" type="button" aria-label="Mở điều hướng Business" aria-haspopup="dialog" aria-controls="business-nav" onClick={() => mobileNavigation.current?.showModal()}><Menu size={20} aria-hidden="true" /></button>

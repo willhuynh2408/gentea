@@ -2,7 +2,7 @@
 
 .g2.assurance-passport { display: flex; flex-direction: column; background: var(--cream); overflow-x: clip; }
 .assurance-passport .g2-public-header { width: min(1220px, 100% - 48px); min-height: 88px; }
-.assurance-passport .g2-public-footer { width: min(1220px, 100% - 48px); margin-top: auto; }
+.assurance-passport .sf { margin-top: auto; }
 .assurance-passport h1,
 .assurance-passport h2,
 .assurance-passport h3 { text-wrap: balance; overflow-wrap: break-word; }
@@ -51,7 +51,7 @@
 .assurance-passport .g2-lookup .tea-contours { right: -38%; }
 @media (max-width: 767px) { .assurance-passport .assurance-public-header .assurance-menu { margin-left: auto; } }
 
-.pp-seal { position: absolute; width: min(360px, 28vw); right: max(24px, (100% - 1220px) / 2); top: 50%; translate: 0 -50%; fill: #e8d5a9; font-size: 14px; font-weight: 600; animation: pp-turn 60s linear infinite; pointer-events: none; }
+.pp-seal { position: absolute; width: min(360px, 28vw); right: max(24px, (100% - 1220px) / 2); top: 50%; translate: 0 -50%; fill: #e8d5a9; font-size: 14px; font-weight: 600; animation: pp-turn 100s linear infinite; pointer-events: none; }
 .pp-seal-leaf { fill: none; stroke: #e8d5a9; stroke-width: 1.6; }
 @keyframes pp-turn { to { rotate: 360deg; } }
 
@@ -94,14 +94,6 @@
 .assurance-article .g2-journey time { font: italic 400 15px/1.6 var(--display); }
 .assurance-article .g2-journey strong { font: 500 20px/1.5 var(--display); color: var(--dark); }
 .assurance-article-body > footer { border-top: 2px solid var(--dark); }
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .assurance-article-body > section,
-    .assurance-article .g2-journey li { animation: pp-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
-  }
-}
-@keyframes pp-reveal { from { opacity: 0; translate: 0 32px; } }
 
 @media (max-width: 800px) {
   .pp-seal { width: 130px; right: -30px; top: 24px; translate: none; opacity: .5; }

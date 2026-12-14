@@ -9,8 +9,8 @@
   pointer-events: none;
   overflow: visible;
 }
-.tea-contours g { transition: translate .5s ease-out; }
-.tea-contours path { stroke: var(--gold); stroke-width: 1; opacity: .24; transform-origin: 500px 500px; animation: tea-breathe 11s ease-in-out infinite alternate; }
+.tea-contours g { transition: translate 1.4s ease-out; }
+.tea-contours path { stroke: var(--gold); stroke-width: 1; opacity: .24; transform-origin: 500px 500px; animation: tea-breathe 20s ease-in-out infinite alternate; }
 .tea-contours g:nth-child(4n) path { opacity: .55; stroke-width: 1.6; }
 @keyframes tea-breathe { from { transform: rotate(-3deg) scale(.97); } to { transform: rotate(3deg) scale(1.03); } }
 

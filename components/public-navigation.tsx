@@ -16,7 +16,7 @@ export function PublicHeader({ landing = false }: { landing?: boolean }) {
       menuButton.current?.focus();
     }
   }}>
-    <Link href={landing ? '/' : '/passport'} aria-label={landing ? 'GIỮ LÔ, trang chủ' : 'GIỮ LÔ Passport, tra cứu hộ chiếu'} className="assurance-public-brand" onClick={close}>
+    <Link href="/" aria-label="GIỮ LÔ, trang chủ" className="assurance-public-brand" onClick={close}>
       <Brand />{!landing && <span className="assurance-brand-label">Passport</span>}
     </Link>
     <button ref={menuButton} type="button" className="g2-secondary assurance-menu" aria-expanded={open} aria-controls="assurance-public-nav" onClick={() => setOpen(!open)}>
