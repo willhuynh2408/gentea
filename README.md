@@ -221,6 +221,8 @@ npm.cmd start
 
 `dev` dùng cho phát triển; `build` tạo bản production trong `.next`; `start` chạy bản đã build. Dữ liệu SQLite và tài liệu của hệ thống cũ không tự được chuyển khi thay đổi biến môi trường.
 
+Next.js cho phép máy chủ phát triển nhận yêu cầu tài nguyên từ `172.22.32.1`. Nếu địa chỉ phát triển thay đổi, cập nhật hostname trong `allowedDevOrigins` của `next.config.ts` rồi khởi động lại `npm.cmd run dev`. Nếu cảnh báo hydration nhắc đến `data-cc-prev-cursor`, tắt Custom Cursor for Chrome trên trang phát triển hoặc mở trang trong hồ sơ trình duyệt không có tiện ích này.
+
 ### Di chuyển dữ liệu hiện có
 
 Xem [DEPLOYMENT.md](DEPLOYMENT.md) để thực hiện preflight, sao chép database, chuyển hồ sơ, xác minh và cutover. Công cụ giữ rowid/thứ tự lịch sử, mật khẩu băm, quan hệ và số gram; không phát lại các side effect của trigger khi nhập dữ liệu cũ. Bản nguồn được mở chỉ đọc; database đích có dữ liệu sẽ bị từ chối thay vì ghi đè.
