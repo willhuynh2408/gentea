@@ -46,4 +46,8 @@ For application rollback, retain the new tables and database guards. Keep manage
 | `git diff --check` | Exited 0. Git reported line-ending notices. |
 | Chrome loopback | Home, login, Passport lookup and the Business overview fit at 360, 390, 768, 1024 and 1440 px. A real route-handler fixture backed the signed-in Business overview with isolated SQLite. At 390 px the drawer opened with Enter and returned focus after Escape. |
 
-The hosted suites and production migration were left pending. This branch adds server-side transitions and read paths using the existing database and storage providers. The prior deployment can continue serving legacy URLs during staging.
+The hosted suites were pending after this local verification. The prior deployment can continue serving legacy URLs during staging.
+
+## Turso migration on 14 December 2026
+
+The owner approved applying `0011_assurance_operating_fields.sql` to the configured Business database. A consistent SQL snapshot was encrypted locally after a successful in-memory restore check. The migration ledger now matches all 12 repository files. Database integrity and foreign key checks passed. Record counts for the existing organization remained the same, including its user, legacy lot, QC result, and document. The Business overview and paginated lot-list services both read successfully from the migrated database. Hosted browser verification remains pending.
